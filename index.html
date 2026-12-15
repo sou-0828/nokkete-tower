@@ -399,7 +399,7 @@ function startGame(mode,seats,picked){
 function doDrop(){
   if(!G||G.ph!=='aim')return;
   const [k,x,a]=G.h; addPiece(k,x,holdY(G.p,k),a);
-  G.ph='fall'; T.fr=0; T.slow=0; T.lost=false; T.by=G.cur;
+  G.ph='fall'; T.fr=0; T.slow=0; T.ref=null; T.still=0; T.lost=false; T.by=G.cur;
 }
 function lose(si){
   G.msg=G.s[si][1]+' が落とした！'; G.mi++;
@@ -416,7 +416,7 @@ function nextTurn(){
   G.mh=Math.max(G.mh||0,Math.round(PL.y-PL.h/2-towerTop(G.p))); // 落ち着いたときの高さだけ記録
   if(G.ph==='over')return;
   let c=G.cur; do{c=(c+1)%G.s.length;}while(!G.al[c]);
-  G.cur=c; G.tn++; G.h=[G.nx,200,0]; G.nx=rk(); G.ph='aim'; T.tt=0; if(G.dl>=0)G.dl=G.r.t;
+  G.cur=c; G.wa=0; G.tn++; G.h=[G.nx,200,0]; G.nx=rk(); G.ph='aim'; T.tt=0; if(G.dl>=0)G.dl=G.r.t;
   inp={x:200,a:0,d:0};
 }
 const myTurn=()=>G&&G.ph==='aim'&&(role==='local'||G.s[G.cur][0]===myId);
@@ -450,7 +450,11 @@ function hostStep(){
     T.fr++;
     const slow=bods.every(o=>o.b.speed<.12&&Math.abs(o.b.angularVelocity)<.006);
     T.slow=slow?T.slow+1:0;
-    if((T.fr>40&&T.slow>36)||T.fr>600)nextTurn();
+    // ちゃんと止まるまで次の番にしない：1秒のあいだ、どのピースも1ピクセル以上動かなかったら次へ（最大15秒）
+    const now=bods.map(o=>[o.b.position.x,o.b.position.y,o.b.angle]);
+    if(!T.ref||T.ref.length!==now.length||now.some((c,i)=>Math.hypot(c[0]-T.ref[i][0],c[1]-T.ref[i][1])>1||Math.abs(c[2]-T.ref[i][2])>.015)){T.ref=now;T.still=0;}else T.still++;
+    G.wa=T.fr>90?1:0;
+    if((T.fr>40&&T.still>=60)||T.fr>900)nextTurn();
   }
   G.p=pack();
 }
@@ -599,7 +603,7 @@ function hud(){
     ['#bRotL','#bRotR','#bDrop'].forEach(s=>$(s).disabled=!can);
   }
   const h=Math.max(0,Math.round(PL.y-PL.h/2-towerTop(G.p)));
-  $('#info').textContent='高さ '+h+'cm'+(G.dl>=0&&G.ph==='aim'?'　のこり '+G.dl+'秒':'')+(role==='client'&&G.s.findIndex(s=>s[0]===myId)<0?'　（観戦中）':'');
+  $('#info').textContent='高さ '+h+'cm'+(G.dl>=0&&G.ph==='aim'?'　のこり '+G.dl+'秒':'')+(G.ph==='fall'&&G.wa?'　ゆれがおさまるのを待っています…':'')+(role==='client'&&G.s.findIndex(s=>s[0]===myId)<0?'　（観戦中）':'');
   if(G.mi!==lastMi){lastMi=G.mi;if(G.msg)toast(G.msg,stampImg(1));}
   if(G.ph==='over'&&!$('#over').classList.contains('on'))setTimeout(()=>{if(G&&G.ph==='over')showOver(true);},1200);
 }
