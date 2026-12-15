@@ -139,7 +139,6 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .seg{display:flex;gap:4px;flex:1}
 .seg button{flex:1;min-height:40px;padding:0 2px;font-size:13px;white-space:nowrap;letter-spacing:-.04em;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:10px}
 .seg button.sel{background:var(--y)}
-#bReset{position:absolute;top:max(6px,env(safe-area-inset-top));left:6px;pointer-events:auto;background:none;border:0;box-shadow:none;min-height:32px;min-width:0;padding:4px 8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);border-radius:8px}
 #idBtn{position:absolute;top:max(6px,env(safe-area-inset-top));right:6px;pointer-events:auto;background:none;border:0;box-shadow:none;min-height:32px;min-width:0;padding:4px 8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.06em}
 /* タブ */
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;grid-template-columns:repeat(4,1fr);background:var(--cream);border-top:3px solid var(--ink);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
@@ -217,7 +216,6 @@ body.tabs #tabs{display:grid}
 #spick{max-height:min(52vh,360px);overflow-y:auto}
 #spick .smore{grid-column:1/-1;min-height:34px;font-size:12px;background:var(--cream);box-shadow:none;border-style:dashed}
 @media(prefers-reduced-motion:reduce){.av.fr-kira,.av.fr-fire,.nc-gold,.nc-rainbow,#gStage.spin #gBall,.gcard{animation:none}}
-#bReset.ask{color:#fff;background:rgba(0,0,0,.35)}
 #stat{font-weight:800;font-size:13px;margin:0;text-align:center;color:#5a4060}
 #next{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:74px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:4px;text-align:center;font-size:12px;font-weight:800;display:none;pointer-events:none}
 #next canvas{width:62px;height:62px;display:block;margin:0 auto}
@@ -309,7 +307,6 @@ body.online .lsocial{display:flex}
 </section>
 
 <section id="home" class="scr tabbed">
-  <button id="bReset" style="display:none">戦績リセット</button>
   <button id="idBtn" aria-label="アカウント共有"></button>
   <h1>のっけて<br><span>タワー</span></h1>
   <p class="sub">交代で積み上げて、落としたら負け</p>
@@ -843,12 +840,7 @@ function record(){
   recordProf(); showStat();
 }
 function statText(n){const o=PF&&role!=='local'&&n===undefined?PF.st:loadStats()[n];return o?`${o.g}戦 ${o.w}勝　最高 ${o.b}cm`:'';}
-function showStat(){if(!PF)return;const t=PF.st.g?statText():'';$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='戦績リセット';$('#bReset').classList.remove('ask');rs=0;}
-let rs=0;
-$('#bReset').onclick=()=>{
-  if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセット';$('#bReset').classList.add('ask');return;}
-  const rv=(PF.st.rv|0)+1, tk=tix()-(TEST?30:0), sh=shards(); PF.st={...ST0,rv,gu:3-tk,ge:sh}; saveProf(); showStat(); profUI(); toast('リセットしました（称号・ガチャ券はそのまま）'); // 券とかけらは減らさない・増やさない
-};
+function showStat(){if(!PF)return;const t=PF.st.g?statText():'';$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';}
 function hud(){
   if(!G)return;
   drawNext(); drawStock(); record();
