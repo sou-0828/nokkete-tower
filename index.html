@@ -56,6 +56,10 @@ body.ingame #next{display:block}
 #seats li button{min-height:36px;padding:0 10px;font-size:14px;box-shadow:0 2px 0 var(--ink)}
 #seats li input{min-height:38px;border-width:2px}
 #seats li.spec{opacity:.6}
+.tsel{display:flex;gap:4px}
+#seats .tsel button{min-height:36px;padding:0 10px;font-size:13px;background:#fff;box-shadow:0 2px 0 var(--ink)}
+#seats .tsel button.sel.a{background:#ff5d73;color:#fff}
+#seats .tsel button.sel.b{background:#3aa0ff;color:#fff}
 #hud{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) 10px 0;display:none;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .chip{background:var(--cream);border:2.5px solid var(--ink);border-radius:999px;padding:2px 10px 2px 5px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:5px;transition:transform .2s}
@@ -121,7 +125,7 @@ body.online .lsocial{display:flex}
   <div class="panel">
     <label>なまえ<input id="nm" maxlength="8" autocomplete="off"></label>
     <button id="bJoin" class="pink" disabled>参加する</button>
-    <p id="stat"></p>
+    <p id="stat"></p><button id="bReset" class="ghost" style="display:none;min-height:36px;font-size:13px">この名前の戦績をリセット</button>
     <p id="onl" class="note">オンライン接続を準備しています…</p>
     <button id="bLocal" class="ghost">この端末だけで遊ぶ</button>
   </div>
@@ -135,6 +139,7 @@ body.online .lsocial{display:flex}
     <div class="rules">
       <div class="rl"><span>持ち時間</span><div class="seg" data-r="t"><button data-v="15">15秒</button><button data-v="25">25秒</button><button data-v="40">40秒</button><button data-v="0">なし</button></div></div>
       <div class="rl"><span>ピース</span><div class="seg" data-r="sz"><button data-v="0.8">小さめ</button><button data-v="1">ふつう</button><button data-v="1.25">大きめ</button></div></div>
+      <div class="rl" id="tmRow"><span>チーム</span><div class="seg" data-r="tm"><button data-v="r">ランダム</button><button data-v="s">自分で選ぶ</button></div></div>
       <div class="rl"><span>台の幅</span><div class="seg" data-r="pw"><button data-v="180">せまい</button><button data-v="240">ふつう</button><button data-v="300">ひろい</button></div></div>
     </div>
     <ol id="seats"></ol>
@@ -342,7 +347,7 @@ async function loadKinds(){
 const rk=()=>Math.floor(Math.random()*KINDS.length);
 
 /* ===== 物理 ===== */
-let eng, bods=[];
+let eng, bods=[], pid=0;
 function world(){
   eng=M.Engine.create({positionIterations:12,velocityIterations:10});
   M.Composite.add(eng.world,M.Bodies.rectangle(PL.x,PL.y,PL.w,PL.h,{isStatic:true,friction:1,frictionStatic:2}));
@@ -350,10 +355,13 @@ function world(){
 }
 function addPiece(k,x,y,a){
   const S=shape(k,sz());
-  const b=M.Bodies.fromVertices(x,y,[S.v.map(p=>({x:p.x,y:p.y}))],{friction:.8,frictionStatic:1.5,frictionAir:.012,restitution:0,density:.002});
-  M.Body.setAngle(b,a); M.Composite.add(eng.world,b); bods.push({b,k});
+  const b=M.Bodies.fromVertices(x,y,[S.v.map(p=>({x:p.x,y:p.y}))],{friction:.8,frictionStatic:1.5,frictionAir:.012,restitution:0,density:.002},false,.01,25);
+  // 部品が多いピースは回りにくさ（慣性）が小さく計算されて暴れるので、形の大きさから計算し直す
+  const w=b.bounds.max.x-b.bounds.min.x, h=b.bounds.max.y-b.bounds.min.y;
+  M.Body.setInertia(b,Math.max(b.inertia,b.mass*(w*w+h*h)/12));
+  M.Body.setAngle(b,a); M.Composite.add(eng.world,b); bods.push({b,k,id:++pid});
 }
-const pack=()=>bods.map(o=>[o.k,Math.round(o.b.position.x),Math.round(o.b.position.y),Math.round(o.b.angle*1000)]);
+const pack=()=>bods.map(o=>[o.k,Math.round(o.b.position.x),Math.round(o.b.position.y),Math.round(o.b.angle*1000),o.id]);
 const towerTop=p=>Math.min(PL.y-PL.h/2,...p.map(q=>q[2]-shape(q[0],sz()).r));
 const holdY=(p,k)=>towerTop(p)-30-shape(k,sz()).r;
 const clampX=x=>Math.max(0,Math.min(400,x));
@@ -370,12 +378,17 @@ const TEST=location.search.includes('test');           // テスト用リンク�
 const CPUN={cpu1:'CPUいち',cpu2:'CPUに',cpu3:'CPUさん'};
 const isCpu=id=>typeof id==='string'&&id.startsWith('cpu');
 // ルール（ホストが決める）。前回の設定を覚えておく
-let RL={t:25,sz:1,pw:240};
-try{const r=JSON.parse(localStorage.getItem('nt-rules')||'null');if(r&&[15,25,40,0].includes(r.t)&&[.8,1,1.25].includes(r.sz)&&[180,240,300].includes(r.pw))RL=r;}catch(e){}
+let RL={t:25,sz:1,pw:240,tm:'r'};
+try{const r=JSON.parse(localStorage.getItem('nt-rules')||'null');if(r&&[15,25,40,0].includes(r.t)&&[.8,1,1.25].includes(r.sz)&&[180,240,300].includes(r.pw))RL={...r,tm:r.tm==='s'?'s':'r'};}catch(e){}
 const saveRL=()=>{try{localStorage.setItem('nt-rules',JSON.stringify(RL));}catch(e){}};
 
-function startGame(mode,seats){
-  seats=seats.slice(); for(let i=seats.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]];} // 順番とチームはランダム
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function startGame(mode,seats,picked){
+  if(picked){ // 自分で選んだチーム：あか→あお→あか→あお（チーム内の順番はランダム）
+    const A=shuffle(seats.filter(q=>q[2]===0)),B=shuffle(seats.filter(q=>q[2]===1));
+    seats=[A[0],B[0],A[1],B[1]];
+  } else seats=shuffle(seats);                 // 順番とチームはランダム
+  seats=seats.map(q=>[q[0],q[1]]);
   PL.w=RL.pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0};
   G={m:mode,ph:'aim',s:seats,al:seats.map(()=>1),cur:0,tn:lastTn+1,h:[rk(),200,0],nx:rk(),p:[],w:'',ws:'',
      r:{...RL},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
@@ -408,6 +421,11 @@ const myTurn=()=>G&&G.ph==='aim'&&(role==='local'||G.s[G.cur][0]===myId);
 
 function hostStep(){
   M.Engine.update(eng,1000/60);
+  // 万一の暴れ止め：速さと回転に上限
+  for(const o of bods){const b=o.b;
+    if(b.speed>16)M.Body.setVelocity(b,{x:b.velocity.x*16/b.speed,y:b.velocity.y*16/b.speed});
+    if(Math.abs(b.angularVelocity)>.18)M.Body.setAngularVelocity(b,Math.sign(b.angularVelocity)*.18);}
+  if(DEBUG)for(const o of bods){if(o.b.speed>12||Math.abs(o.b.angularVelocity)>.15){console.warn('GLITCH',o.k,o.b.speed.toFixed(1),o.b.angularVelocity.toFixed(2),o.b.parts.length);}}
   let fell=false;
   for(let i=bods.length-1;i>=0;i--) if(bods[i].b.position.y>FALL){M.Composite.remove(eng.world,bods[i].b);bods.splice(i,1);fell=true;}
   if(role==='demo'){demoStep(fell);P=pack();return;}
@@ -456,8 +474,8 @@ function draw(){
   const W=cv.width,H=cv.height, sc=Math.min(W/430,H/520), vh=H/sc;
   let p=G?G.p:P;
   if(role==='client'&&G){
-    if(dispP.length!==p.length)dispP=p.map(q=>q.slice());
-    else dispP=dispP.map((q,i)=>[p[i][0],q[1]+(p[i][1]-q[1])*.5,q[2]+(p[i][2]-q[2])*.5,q[3]+(p[i][3]-q[3])*.5]);
+    const old=new Map(dispP.map(q=>[q[4],q]));
+    dispP=p.map(t=>{const q=old.get(t[4]);return q&&q[0]===t[0]?[t[0],q[1]+(t[1]-q[1])*.5,q[2]+(t[2]-q[2])*.5,q[3]+(t[3]-q[3])*.5,t[4]]:t.slice();});
     p=dispP;
   }
   let hold=null;
@@ -521,7 +539,8 @@ function drawNext(){
 }
 /* ===== 戦績（この端末に、名前ごとに記録） ===== */
 let recGid='';
-function loadStats(){try{return JSON.parse(localStorage.getItem('nt-stats')||'{}')||{};}catch(e){return {};}}
+const SKEY=TEST?'nt-stats-test':'nt-stats'; // テストプレイの戦績は別に記録
+function loadStats(){try{return JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){return {};}}
 function record(){
   if(!G||G.ph!=='over'||!G.gid||G.gid===recGid)return; recGid=G.gid;
   const st=loadStats();
@@ -530,11 +549,16 @@ function record(){
     const n=String(G.s[i][1]).slice(0,8), o=st[n]||{g:0,w:0,b:0};
     o.g++; if(G.m==='team'?i%2===G.wt:i===G.wi)o.w++; o.b=Math.max(o.b,G.mh||0); st[n]=o;
   }
-  try{localStorage.setItem('nt-stats',JSON.stringify(st));}catch(e){}
+  try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}
   showStat();
 }
 function statText(n){const o=loadStats()[n];return o?`${o.g}戦 ${o.w}勝　最高 ${o.b}cm`:'';}
-function showStat(){const t=statText(nm.value.trim().slice(0,8));$('#stat').textContent=t?'戦績　'+t:'';}
+function showStat(){const t=statText(nm.value.trim().slice(0,8));$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='この名前の戦績をリセット';rs=0;}
+let rs=0;
+$('#bReset').onclick=()=>{
+  if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセットします';return;}
+  const st=loadStats(); delete st[nm.value.trim().slice(0,8)]; try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){} showStat(); toast('リセットしました');
+};
 function hud(){
   if(!G)return;
   drawNext(); record();
@@ -569,33 +593,49 @@ let toastT=0;
 function toast(m,img){const t=$('#toast');t.textContent=m;if(img){const i=new Image();i.src=img;i.alt='';t.prepend(i);}t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600);}
 
 /* ===== ロビー ===== */
-const MDESC={ffa:'みんなで1つのタワーに順番に置く。落とした人から脱落、最後まで残った人の勝ち（2〜4人）。順番はスタート時にランダム',team:'2人ずつのチームに分かれて、あか→あお→あか→あおの順に同じタワーへ置く。落としたチームの負け（4人）。チームと順番はスタート時にランダム'};
-let localSeats=['','','',''];
+const MDESC={ffa:'みんなで1つのタワーに順番に置く。落とした人から脱落、最後まで残った人の勝ち（2〜4人）',team:'2人ずつのチームに分かれて、あか→あお→あか→あおの順に同じタワーへ置く。落としたチームの負け（4人）'};
+let localSeats=['','','',''], localTeams=[0,0,1,1], myTeam=-1;
 function renderLobby(){
   const isLocal=role==='local', isHost=role==='host'||isLocal;
   let mode=lobMode, list=[];
   let rules=RL;
   if(role==='client'){const hp=hostPeer(); const lob=hp&&hp.presence.lob; if(lob){mode=lob.m;list=lob.o||[];if(lob.r&&typeof lob.r==='object')rules=lob.r;}}
-  else if(role==='host')list=ord.map(id=>[id,peerName(id)]);
+  else if(role==='host')list=lobList();
   $('#codebox').style.display=isLocal?'none':'';
   if(TEST)$('#codebox').innerHTML='<b>テストモード</b><span class="note">CPU 3人と対戦します。CPUもスタンプやチャットを送ってきます</span>';
   document.querySelectorAll('.modes button').forEach(b=>{b.classList.toggle('sel',b.dataset.m===mode);b.disabled=!isHost;});
   $('#mdesc').textContent=MDESC[mode];
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{b.classList.toggle('sel',b.dataset.v===String(rules[g.dataset.r]));b.disabled=!isHost;}));
-  const lbl=i=>i>=4?'<small>観戦</small>':'';
-  const dot=i=>`<i style="background:${i>=4?'#ccc':COL[i]}"></i>`;
+  const pick=mode==='team'&&rules.tm==='s';
+  $('#tmRow').style.display=mode==='team'?'':'none';
+  $('#mdesc').textContent=MDESC[mode]+(mode==='team'?(pick?'。チームは自分で選ぶ（チーム内の順番はランダム）':'。チームと順番はスタート時にランダム'):'。順番はスタート時にランダム');
+  const tname=t=>t===0?'あか':t===1?'あお':'未選択';
+  const lbl=(i,t,mine)=>i>=4?'<small>観戦</small>':!pick?'':mine?`<span class="tsel"><button data-tm="0" class="a${t===0?' sel':''}">あか</button><button data-tm="1" class="b${t===1?' sel':''}">あお</button></span>`:`<small>${tname(t)}</small>`;
+  const dot=(i,t)=>`<i style="background:${i>=4?'#ccc':pick?(t===0?COL[0]:t===1?COL[1]:'#ccc'):COL[i]}"></i>`;
   if(isLocal){
     const ae=document.activeElement, fi=ae&&ae.dataset?ae.dataset.i:null;
-    $('#seats').innerHTML=localSeats.map((n,i)=>`<li>${dot(i)}<input data-i="${i}" maxlength="8" placeholder="プレイヤー${i+1}（空なら不参加）" value="${esc(n)}">${lbl(i)}</li>`).join('');
+    $('#seats').innerHTML=localSeats.map((n,i)=>`<li>${dot(i,localTeams[i])}<input data-i="${i}" maxlength="8" placeholder="プレイヤー${i+1}（空なら不参加）" value="${esc(n)}">${pick?lbl(i,localTeams[i],true).replace(/data-tm=/g,`data-li="${i}" data-tm=`):''}</li>`).join('');
     if(fi!==null){const e=$(`#seats input[data-i="${fi}"]`);if(e){e.focus();const l=e.value.length;e.setSelectionRange(l,l);}}
   } else {
-    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i)}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}</span>${lbl(i)}</li>`).join('')||'<li>だれもいません</li>';
+    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i,s[2])}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}</span>${lbl(i,s[2],s[0]===myId)}</li>`).join('')||'<li>だれもいません</li>';
   }
   const n=isLocal?localSeats.filter(s=>s.trim()).length:Math.min(4,list.length);
-  const ok=mode==='team'?n===4:n>=2;
+  let ok=mode==='team'?n===4:n>=2, why='';
+  if(ok&&pick){
+    const ts=isLocal?localSeats.map((q,i)=>q.trim()?localTeams[i]:null).filter(t=>t!==null):list.slice(0,4).map(q=>q[2]);
+    const a=ts.filter(t=>t===0).length,b=ts.filter(t=>t===1).length;
+    if(a!==2||b!==2){ok=false;why=ts.includes(-1)?'全員がチームを選ぶとスタートできます':'あか2人・あお2人にするとスタートできます';}
+  }
   $('#bStart').style.display=isHost?'':'none';
   $('#bStart').disabled=!ok;
-  $('#lmsg').textContent=role==='client'?'ホストがスタートするのを待っています…':ok?'':(mode==='team'?'4人そろうとスタートできます':'2人以上でスタートできます')+(role==='host'?'（いま'+n+'人）':'');
+  $('#lmsg').textContent=why&&role!=='client'?why:role==='client'?(pick&&myTeam<0?'あか・あおのどちらかを選んでね':'ホストがスタートするのを待っています…'):ok?'':(mode==='team'?'4人そろうとスタートできます':'2人以上でスタートできます')+(role==='host'?'（いま'+n+'人）':'');
+}
+function teamOf(id){if(id===myId)return myTeam;const p=rm&&rm.peers().find(q=>q.peer===id);const t=p&&p.presence.tm;return t===0||t===1?t:-1;}
+function lobList(){ // [id, 名前, チーム(-1=未選択)]  CPUは人の少ないチームに入る
+  const o=ord.map(id=>[id,peerName(id),isCpu(id)?-1:teamOf(id)]), cnt=[0,0];
+  o.slice(0,4).forEach(q=>{if(q[2]>=0)cnt[q[2]]++;});
+  o.slice(0,4).forEach(q=>{if(isCpu(q[0])){const t=cnt[0]<=cnt[1]?0:1;q[2]=t;cnt[t]++;}});
+  return o;
 }
 const hostPeer=()=>rm&&rm.peers().find(p=>p.presence&&p.presence.host===code&&!p.sameTab);
 const peerName=id=>{if(CPUN[id])return CPUN[id];const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'？';};
@@ -608,9 +648,9 @@ function netTick(){
     const here=rm.peers().filter(p=>typeof(p.presence&&p.presence.n)==='string').map(p=>p.peer);
     ord=ord.filter(id=>here.includes(id)||isCpu(id)); here.forEach(id=>{if(!ord.includes(id)){if(TEST)ord.unshift(id);else ord.push(id);}});
     if(!G){
-      const lob={m:lobMode,r:RL,o:ord.map(id=>[id,peerName(id)])}, k=JSON.stringify(lob);
+      const lob={m:lobMode,r:RL,o:lobList()}, k=JSON.stringify(lob);
       if(k!==lobKey){lobKey=k;renderLobby();}
-      if(++sendTick%10===0||k!==lastSend){lastSend=k;rm.presence({n:myName,host:code,lob,g:null}).catch(()=>{});}
+      if(++sendTick%10===0||k!==lastSend){lastSend=k;rm.presence({n:myName,tm:myTeam,host:code,lob,g:null}).catch(()=>{});}
     } else if(++sendTick%2===0){
       rm.presence({n:myName,host:code,g:G}).catch(()=>{});
     }
@@ -627,7 +667,7 @@ function netTick(){
       G=g;
     } else {
       if(G||!document.querySelector('#lobby.on')){G=null;dispP=[];showOver(false);screen('lobby');}
-      const k=JSON.stringify(hp.presence.lob||null); if(k!==lobKey){lobKey=k;renderLobby();}
+      const k=JSON.stringify(hp.presence.lob||null)+myTeam; if(k!==lobKey){lobKey=k;renderLobby();}
     }
     if(G&&G.ph==='aim'&&G.s[G.cur][0]===myId){
       const m={t:G.tn,x:Math.round(inp.x),a:+inp.a.toFixed(3),d:inp.d?1:0}, k=JSON.stringify(m);
@@ -681,10 +721,15 @@ $('#bLocal').onclick=()=>{
   G=null; screen('lobby'); renderLobby();
 };
 $('#seats').addEventListener('input',e=>{if(e.target.dataset.i!==undefined){localSeats[+e.target.dataset.i]=e.target.value.slice(0,8);renderLobby();}});
+$('#seats').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tm]'); if(!b)return; const t=+b.dataset.tm;
+  if(b.dataset.li!==undefined){localTeams[+b.dataset.li]=t;renderLobby();return;}
+  myTeam=t; lobKey=''; if(rm&&role==='client')rm.presence({n:myName,tm:t}).catch(()=>{}); renderLobby();
+});
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{lobMode=b.dataset.m;lobKey='';renderLobby();});
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{
   const v=e.target.dataset&&e.target.dataset.v; if(v===undefined||(role!=='host'&&role!=='local'))return;
-  RL={...RL,[g.dataset.r]:+v}; saveRL(); lobKey=''; renderLobby();
+  RL={...RL,[g.dataset.r]:g.dataset.r==='tm'?v:+v}; saveRL(); lobKey=''; renderLobby();
 }));
 
 // リンクを開いた人は全員同じ部屋へ。最初に来た人がホストになる
@@ -701,7 +746,7 @@ async function autoJoin(tries=0){
     if(!(e&&e.type==='unavailable-id')){return retry(tries);}
     try{rm=await room.join(code,false);}catch(e2){return retry(tries);}
     role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
-    rm.presence({n:myName}).catch(()=>{});
+    rm.presence({n:myName,tm:myTeam}).catch(()=>{});
   }
   joining=false; $('#bJoin').disabled=false;
   rm.onEvent(onEvent);
@@ -717,14 +762,14 @@ showStat();
 $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#bJoin').disabled)autoJoin();});
 $('#bStart').onclick=()=>{
   let seats;
-  if(role==='local')seats=localSeats.map(s=>s.trim()).filter(Boolean).map((n,i)=>['L'+i,n]);
-  else seats=ord.slice(0,4).map(id=>[id,peerName(id)]);
+  if(role==='local')seats=localSeats.map((s,i)=>[s.trim(),localTeams[i]]).filter(q=>q[0]).map((q,i)=>['L'+i,q[0],q[1]]);
+  else seats=lobList().slice(0,4);
   if(lobMode==='team'&&seats.length!==4)return;
   if(seats.length<2)return;
-  startGame(lobMode,seats); hudKey=''; screen('game');
+  startGame(lobMode,seats,lobMode==='team'&&RL.tm==='s'); hudKey=''; screen('game');
 };
 $('#bLeave').onclick=()=>leave();
-$('#bAgain').onclick=()=>{if(G&&(role==='local'||role==='host')){const s=role==='host'?G.s.filter(x=>ord.includes(x[0])):G.s;if(G.m==='team'&&s.length!==4||s.length<2){backToLobby();return;}startGame(G.m,s);hudKey='';}};
+$('#bAgain').onclick=()=>{if(G&&(role==='local'||role==='host')){const s=role==='host'?G.s.filter(x=>ord.includes(x[0])):G.s;if(G.m==='team'&&s.length!==4||s.length<2){backToLobby();return;}const keep=G.m==='team'&&G.r&&G.r.tm==='s';startGame(G.m,G.s.map((q,i)=>[q[0],q[1],i%2]).filter(q=>s.some(x=>x[0]===q[0])),keep);hudKey='';}};
 $('#bBack').onclick=()=>{if(role==='client')leave();else if(role==='local'){leave();}else backToLobby();};
 function backToLobby(){G=null;showOver(false);lobKey='';screen('lobby');renderLobby();}
 function rejoin(msg){
