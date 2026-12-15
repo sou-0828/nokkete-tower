@@ -191,7 +191,7 @@ body.online .lsocial{display:flex}
     <p class="note" id="pfSync"></p>
     <div class="pfsw">
       <p class="note">スマホとパソコンなど、別の端末で同じ記録を使うときは、もう片方の端末のIDをここに入れてね。記録が1つにまとまります。IDは人に教えないでね</p>
-      <div class="row"><input id="pfIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="例：K7Q2M9" aria-label="ID"><button id="pfSw">このIDにする</button></div>
+      <div class="row"><input id="pfIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="例：482913" aria-label="ID"><button id="pfSw">このIDにする</button></div>
       <p class="note" id="pfMsg" aria-live="polite"></p>
     </div>
   </div>
@@ -1102,7 +1102,7 @@ setInterval(()=>{
 const FB='https://nokkete-tower-players.katou-souma-0828.workers.dev';
 const MASU=k=>k>=2&&k!==10&&k<16, FUJI=k=>k===10; // 升谷のピース・藤居のピース（IMAGES の並び順）
 const IDCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>IDCH[b%32]).join('');
+const newId=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000); // 数字6桁（100000〜999999。0から始まるIDは管理者用にとっておく）
 const PKEY=TEST?'nt-prof-test':'nt-prof';
 // 称号：g=グループ、c=条件（数えるもの）。ev=1 は試合中の出来事で取るもの
 const TITLES=[
@@ -1296,7 +1296,7 @@ $('#pfCopy').onclick=async()=>{try{await navigator.clipboard.writeText(PF.id);to
 let swArm=0;
 $('#pfSw').onclick=async()=>{ // 別の端末で使っていたIDにする（この端末の記録は合わせる）
   const id=$('#pfIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(id.length!==6||!/^[A-Z0-9]{6}$/.test(id)){$('#pfMsg').textContent='IDは6文字です（例：K7Q2M9）';return;}
+  if(id.length!==6||!/^[A-Z0-9]{6}$/.test(id)){$('#pfMsg').textContent='IDは6文字です（例：482913）';return;}
   if(id===PF.id){$('#pfMsg').textContent='いまのIDと同じです';return;}
   if(!FB||TEST){$('#pfMsg').textContent='まだクラウドの準備中なので、IDの切りかえはできません';return;}
   if(!swArm){swArm=1;$('#pfSw').textContent='もう一度押すと切りかえ';$('#pfMsg').textContent='この端末の記録は、そのIDの記録に合わせて1つになります';return;}
