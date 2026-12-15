@@ -133,7 +133,16 @@ body.tabs #tabs{display:grid}
 #gStage.done.r3{border-color:#ffcf3d;background:radial-gradient(#fff7d0,transparent 70%)}
 @keyframes shake{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 .gres{display:grid;justify-items:center;gap:8px;width:100%}
-.gres.many{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+.gres.many{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.gres.many .gcard{padding:3px 2px 4px;border-width:2px;border-radius:10px;gap:1px;min-width:0}
+.gres.many .gcard small{font-size:9px;line-height:1.1}
+.gres.many .gcard img{width:40px;height:40px}
+.gres.many .gcard .av{width:34px;height:34px;margin:3px 0}
+.gres.many .gcard span{font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gres.many .gcard em{font-size:9px}
+.gres.many .gcard em.dup{color:#8a7a70}
+.gres.many .gcard .cname{font-size:11px;padding:10px 0 9px}
+#gStage.done{min-height:0}
 .gcard{display:grid;justify-items:center;gap:2px;text-align:center;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:6px 6px 8px;width:100%;box-sizing:border-box;animation:pop .35s ease-out both}
 .gres:not(.many) .gcard{max-width:220px}
 .gcard small{font-weight:800;font-size:11px;color:#8a7a60}
@@ -1320,9 +1329,9 @@ const NCOLS=[['red',1,'あか'],['blue',1,'あお'],['green',1,'みどり'],['pi
 const FR=Object.fromEntries(FRAMES.map(x=>[x[0],x])), NC=Object.fromEntries(NCOLS.map(x=>[x[0],x]));
 const GI={}; // 'a:id' → {k,t(種類),id,r(レア度),n(名前)}
 STAMPS.forEach(x=>{if(x[1])GI['s:'+x[0]]={k:'s:'+x[0],t:'s',id:x[0],r:x[1],n:x[3]||'（セリフなし）'};});
-FRAMES.forEach(x=>GI['f:'+x[0]]={k:'f:'+x[0],t:'f',id:x[0],r:x[1],n:'フレーム「'+x[2]+'」'});
-NCOLS.forEach(x=>GI['c:'+x[0]]={k:'c:'+x[0],t:'c',id:x[0],r:x[1],n:'名前の色「'+x[2]+'」'});
-ICONS.filter(i=>i.r).forEach(i=>GI['i:'+i.id]={k:'i:'+i.id,t:'i',id:i.id,r:i.r,n:'アイコン「'+i.n+'」'});
+FRAMES.forEach(x=>GI['f:'+x[0]]={k:'f:'+x[0],t:'f',id:x[0],r:x[1],n:'フレーム「'+x[2]+'」',sn:'枠:'+x[2]});
+NCOLS.forEach(x=>GI['c:'+x[0]]={k:'c:'+x[0],t:'c',id:x[0],r:x[1],n:'名前の色「'+x[2]+'」',sn:'色:'+x[2]});
+ICONS.filter(i=>i.r).forEach(i=>GI['i:'+i.id]={k:'i:'+i.id,t:'i',id:i.id,r:i.r,n:'アイコン「'+i.n+'」',sn:i.n});
 const GPOOL=[[],[],[],[]]; Object.values(GI).forEach(g=>GPOOL[g.r].push(g));
 const RNAME=['','ふつう','レア','激レア'], RSTAR=['','★','★★','★★★'], GCOST=[0,5,10,20]; // かけらで交換するときの数
 const parseIc=x=>{const a=String(x||'').split('~');return {ic:a[0]||'',fr:FR[a[1]]?a[1]:'',nc:NC[a[2]]?a[2]:''};};
@@ -1493,7 +1502,7 @@ function itemHTML(g,big){ // 景品の見た目
   return `<b class="cname">${nmHTML(nm.value.trim()||PF.n||'なまえ',joinIc('','',g.id))}</b>`;
 }
 function tabsUI(){const n=tix();$('#tBadge').textContent=n?(n>99?'99+':n):'';}
-function gachaUI(){if(!PF)return;const n=tix();$('#gTix').textContent=n;$('#gSh').textContent=shards();$('#gPull1').disabled=n<1;$('#gPull10').disabled=n<2;$('#gPull10').textContent=n>=2?'まとめて引く（'+Math.min(10,n)+'回）':'まとめて引く';tabsUI();}
+function gachaUI(){if(!PF)return;const n=tix();$('#gTix').textContent=n;$('#gSh').textContent=shards();$('#gPull1').disabled=n<1;$('#gPull10').disabled=n<2;$('#gPull10').textContent=n>=2?Math.min(10,n)+'回引く':'まとめて引く';tabsUI();}
 let pulling=false;
 async function doPull(times){
   if(pulling||!PF)return; const n=Math.min(times,tix()); if(n<1)return; pulling=true;
@@ -1503,7 +1512,7 @@ async function doPull(times){
   st.className='spin r'+top; st.innerHTML='<div id="gBall">？</div>';
   await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?150:900));
   st.className='done r'+top;
-  st.innerHTML=`<div class="gres${res.length>1?' many':''}">`+res.map(({g,dup})=>`<div class="gcard r${g.r}"><small>${RSTAR[g.r]} ${RNAME[g.r]}</small>${itemHTML(g,res.length===1)}<span>${esc(g.n)}</span><em>${dup?'かぶり かけら+1':'NEW!'}</em></div>`).join('')+'</div>';
+  st.innerHTML=`<div class="gres${res.length>1?' many':''}">`+res.map(({g,dup})=>res.length>1?`<div class="gcard r${g.r}"><small>${RSTAR[g.r]}</small>${itemHTML(g)}<span>${esc(g.sn||g.n)}</span><em${dup?' class="dup"':''}>${dup?'かけら+1':'NEW!'}</em></div>`:`<div class="gcard r${g.r}"><small>${RSTAR[g.r]} ${RNAME[g.r]}</small>${itemHTML(g,true)}<span>${esc(g.n)}</span><em>${dup?'かぶり かけら+1':'NEW!'}</em></div>`).join('')+'</div>';
   pulling=false; gachaUI();
 }
 $('#gPull1').onclick=()=>doPull(1);
