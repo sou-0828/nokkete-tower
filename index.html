@@ -845,7 +845,10 @@ function buildStamps(){
 const stampImg=i=>SIMG[i]||'';
 let lastStamp=0, lastChat=0, danOff=false;
 try{danOff=localStorage.getItem('nt-dan')==='off';}catch(e){}
-function nameOf(id){if(id===myId)return myName;if(CPUN[id])return CPUN[id];const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
+function nameOf(id){if(id===myId)return myName;if(CPUN[id])return CPUN[id];
+  if(G&&Array.isArray(G.s)){const q=G.s.find(x=>x[0]===id);if(q)return String(q[1]).slice(0,8);}
+  const hp=role==='client'&&hostPeer(), lo=hp&&hp.presence.lob&&hp.presence.lob.o; // 参加者の名前はホストの一覧から
+  if(Array.isArray(lo)){const q=lo.find(x=>Array.isArray(x)&&x[0]===id);if(q)return String(q[1]).slice(0,8);}const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
 function onEvent(m){
   if(m.topic==='stamp'){const i=m.data&&m.data.s;if(Number.isInteger(i)&&i>=0&&i<STAMPS.length)showStamp(nameOf(m.from),i);}
   if(m.topic==='chat'){const t=m.data&&m.data.t;if(typeof t==='string'&&t.trim())danmaku(t.trim().slice(0,20),m.from===myId);}
