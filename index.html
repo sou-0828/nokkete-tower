@@ -144,6 +144,7 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 /* タブ */
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;grid-template-columns:repeat(4,1fr);background:var(--cream);border-top:3px solid var(--ink);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
 body.tabs #tabs{display:grid}
+@media(min-width:700px){#tabs{left:50%;right:auto;width:480px;transform:translateX(-50%);border:3px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0}}
 #tabs button{position:relative;min-height:52px;border:0;box-shadow:none;background:none;border-radius:12px;padding:2px;font-size:11px;display:grid;justify-items:center;align-content:center;gap:0;color:#6a5070}
 #tabs button b{font-size:21px;line-height:1.1;filter:grayscale(.6);opacity:.75}
 #tabs button.on{background:var(--y);color:var(--ink)}
@@ -213,7 +214,8 @@ body.tabs #tabs{display:grid}
 .cname{font-size:14px;padding:14px 0 4px;white-space:nowrap;overflow:hidden;max-width:100%}
 .cnone{display:grid;place-items:center;height:46px;font-size:13px;color:#8a7a70}
 #cSh{font-weight:800;font-size:13px}
-#spick{max-height:min(48vh,340px);overflow-y:auto}
+#spick{max-height:min(52vh,360px);overflow-y:auto}
+#spick .smore{grid-column:1/-1;min-height:34px;font-size:12px;background:var(--cream);box-shadow:none;border-style:dashed}
 @media(prefers-reduced-motion:reduce){.av.fr-kira,.av.fr-fire,.nc-gold,.nc-rainbow,#gStage.spin #gBall,.gcard{animation:none}}
 #bReset.ask{color:#fff;background:rgba(0,0,0,.35)}
 #stat{font-weight:800;font-size:13px;margin:0;text-align:center;color:#5a4060}
@@ -261,6 +263,8 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
 #win{font:400 clamp(28px,8vw,40px)/1.2 'Dela Gothic One',sans-serif;margin:4px 0}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:var(--pk);color:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:10px 18px;font:400 22px/1.3 'Dela Gothic One',sans-serif;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+body.result #toast{top:calc(max(8px,env(safe-area-inset-top)) + 34px);transform:translate(-50%,0) scale(.8);font-size:17px;z-index:20}
+body.result #toast.on{transform:translate(-50%,0) scale(1)} /* 結果画面では上に出して、勝った人の名前を隠さない */
 #toast img{display:block;height:84px;margin:0 auto 4px}
 #dan{position:fixed;left:0;right:0;top:11%;height:36%;pointer-events:none;overflow:hidden;z-index:5}
 #dan div{position:absolute;left:100%;white-space:nowrap;font-weight:800;font-size:clamp(17px,4.6vw,22px);color:#fff;opacity:.88;
@@ -331,7 +335,7 @@ body.online .lsocial{display:flex}
   <div class="panel">
     <div class="pfhead"><b>コレクション</b><span id="cSh"></span></div>
     <p class="note">まだないものは、かけらで交換できます（ふつう5・レア10・激レア20）。2回押すと交換</p>
-    <h2 class="pfh">スタンプ <small id="cSc"></small><b id="cSl"></b></h2><p class="note cnote">押して、試合で使うスタンプを10個まで選べます（番号の順に並びます）</p><div id="cStamps" class="cgrid"></div>
+    <h2 class="pfh">スタンプ <small id="cSc"></small></h2><p class="note cnote">試合では、よく使うスタンプ10個が先に出ます</p><div id="cStamps" class="cgrid"></div>
     <h2 class="pfh">アイコン</h2><div id="cIcons" class="cgrid"></div>
     <h2 class="pfh">フレーム</h2><div id="cFrames" class="cgrid"></div>
     <h2 class="pfh">名前の色</h2><div id="cCols" class="cgrid"></div>
@@ -843,7 +847,7 @@ function showStat(){if(!PF)return;const t=PF.st.g?statText():'';$('#stat').textC
 let rs=0;
 $('#bReset').onclick=()=>{
   if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセット';$('#bReset').classList.add('ask');return;}
-  const rv=(PF.st.rv|0)+1; PF.st={...ST0,rv}; saveProf(); showStat(); toast('リセットしました（称号はそのまま）');
+  const rv=(PF.st.rv|0)+1, tk=tix()-(TEST?30:0), sh=shards(); PF.st={...ST0,rv,gu:3-tk,ge:sh}; saveProf(); showStat(); profUI(); toast('リセットしました（称号・ガチャ券はそのまま）'); // 券とかけらは減らさない・増やさない
 };
 function hud(){
   if(!G)return;
@@ -1154,12 +1158,15 @@ function buildStamps(){
   buildPick();
 }
 const hasStamp=id=>SID[id]&&(SID[id][1]===0||(PF&&PF.tt.includes('s:'+id)));
-function mySl(){ // 試合で使うスタンプ（選んでいなければ、持っているものから10個）
-  if(PF&&PF.sl)return PF.sl.filter(hasStamp);
-  return STAMPS.filter(x=>hasStamp(x[0])).slice(0,10).map(x=>x[0]);
+let SU={}; try{SU=JSON.parse(localStorage.getItem('nt-su')||'{}')||{};}catch(e){} // スタンプを使った回数（よく使う順に並べる）
+let pickAll=false;
+function myStamps(){ // 持っているスタンプ：よく使う順（同じなら新しく手に入れた順）
+  const own=STAMPS.filter(x=>hasStamp(x[0])).map(x=>x[0]), at=id=>PF?PF.tt.indexOf('s:'+id):-1;
+  return own.sort((a,b)=>((SU[b]|0)-(SU[a]|0))||(at(b)-at(a)));
 }
-function buildPick(){ // 選んだスタンプだけ出す
-  $('#spick').innerHTML=mySl().map(id=>SID[id]).map(([id,,,t])=>`<button data-s="${id}"><img src="${SIMG[id]}" alt="">${esc(t)}</button>`).join('');
+function buildPick(){ // よく使う10個。「すべて」で全部
+  const all=myStamps(), list=pickAll?all:all.slice(0,10);
+  $('#spick').innerHTML=list.map(id=>SID[id]).map(([id,,,t])=>`<button data-s="${id}"><img src="${SIMG[id]}" alt="">${esc(t)}</button>`).join('')+(all.length>10?`<button class="smore" data-more="1">${pickAll?'よく使う10個だけにする ▴':'すべてのスタンプ（'+all.length+'）▾'}</button>`:'');
 }
 let lastStamp=0, lastChat=0, danOff=false;
 try{danOff=localStorage.getItem('nt-dan')==='off';}catch(e){}
@@ -1192,7 +1199,7 @@ function danmaku(text,mine){
 }
 function sendStamp(i){
   if(!rm||chatLocked()||!hasStamp(i)||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
-  rm.emit('stamp',{s:i}); closeStamp(); if(PF&&role!=='local'){PF.st.sp++;if(checkTitles(false))showNewTitles();saveProf();}
+  rm.emit('stamp',{s:i}); SU[i]=(SU[i]|0)+1; try{localStorage.setItem('nt-su',JSON.stringify(SU));}catch(e){} pickAll=false; buildPick(); closeStamp(); if(PF&&role!=='local'){PF.st.sp++;if(checkTitles(false))showNewTitles();saveProf();}
 }
 const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はチャットもスタンプもなし
 // スタンプ一覧・チャット欄の外側をタップしたら閉じる（下のボタンは反応しない）
@@ -1213,7 +1220,7 @@ function socialUI(){
   if(lk&&$('#chat').classList.contains('on'))closeChat();
   document.body.classList.toggle('online',!!rm&&role!=='local');
 }
-$('#spick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendStamp(b.dataset.s);});
+$('#spick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more){pickAll=!pickAll;buildPick();return;}sendStamp(b.dataset.s);});
 ['#gStamp','#lStamp','#oStamp'].forEach(s=>$(s).onclick=()=>{menu(false);toggleStamp();});
 ['#gChat','#lChat','#oChat'].forEach(s=>$(s).onclick=()=>{menu(false);openChat();});
 ['#gDan','#lDan','#oDan'].forEach(s=>$(s).onclick=()=>{menu(false);toggleDan();});
@@ -1538,7 +1545,7 @@ const owns=k=>PF&&PF.tt.includes(k);
 function pull(){ // 1回引く
   if(tix()<1)return null; PF.st.gu++;
   const r=Math.random(), tier=r<.10?3:r<.32?2:1, pool=GPOOL[tier], g=pool[Math.floor(Math.random()*pool.length)];
-  const dup=owns(g.k); if(dup)PF.st.ge++; else{PF.tt.push(g.k);if(g.t==='s'&&PF.sl&&PF.sl.length<10)PF.sl.push(g.id);} return {g,dup};
+  const dup=owns(g.k); if(dup)PF.st.ge++; else PF.tt.push(g.k); return {g,dup};
 }
 function itemHTML(g,big){ // 景品の見た目
   if(g.t==='s')return `<img src="${SIMG[g.id]||''}" alt="">`;
@@ -1566,10 +1573,8 @@ let exArm='', exT=0;
 function collUI(){
   if(!PF)return; $('#cSh').textContent='💎 かけら '+shards()+'個';
   const lock=g=>`<button class="ci lk r${g.r}" data-k="${g.k}"><i class="lkimg">${g.t==='i'?'<span class="lkav">'+avHTML(g.id)+'</span>':g.t==='s'&&SIMG[g.id]&&!SID[g.id][2].toString().startsWith('e:')?`<img src="${SIMG[g.id]}" alt="">`:'？'}</i><small>${RSTAR[g.r]} かけら${GCOST[g.r]}</small></button>`;
-  const sl=mySl();
-  const ss=STAMPS.map(x=>{const g=GI['s:'+x[0]];if(!g||owns(g.k)||!x[1]){const n=sl.indexOf(x[0]);return `<button class="ci${n>=0?' on':''}" data-pick="${x[0]}">${n>=0?'<i class="cnum">'+(n+1)+'</i>':''}<img src="${SIMG[x[0]]}" alt=""><small>${esc(x[3])||'　'}</small></button>`;}return lock(g);});
+  const ss=STAMPS.map(x=>{const g=GI['s:'+x[0]];if(!g||owns(g.k)||!x[1])return `<button class="ci" data-k="" disabled><img src="${SIMG[x[0]]}" alt=""><small>${esc(x[3])||'　'}</small></button>`;return lock(g);});
   $('#cSc').textContent=STAMPS.filter(x=>hasStamp(x[0])).length+' / '+STAMPS.length;
-  $('#cSl').textContent='試合で使う '+sl.length+'/10';
   $('#cStamps').innerHTML=ss.join('');
   const sel=(t,cur,list)=>`<button class="ci${cur?'':' sel'}" data-sel="${t}:"><b class="cnone">なし</b><small>なし</small></button>`+list.map(x=>{const g=GI[t+':'+x[0]];return owns(g.k)?`<button class="ci${cur===x[0]?' sel':''}" data-sel="${g.k}">${itemHTML(g)}<small>${esc(x[2])}</small></button>`:lock(g);}).join('');
   $('#cIcons').innerHTML=ICONS.filter(i=>i.r).map(i=>{const g=GI['i:'+i.id];return owns(g.k)?`<button class="ci${PF.ic===i.id?' sel':''}" data-icsel="${i.id}">${avHTML(i.id)}<small>${esc(i.n)}</small></button>`:lock(g);}).join('');
@@ -1577,9 +1582,6 @@ function collUI(){
 }
 $('#coll').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||!PF)return;
-  if(b.dataset.pick){const id=b.dataset.pick;if(!PF.sl)PF.sl=mySl();const i=PF.sl.indexOf(id);
-    if(i>=0)PF.sl.splice(i,1);else if(PF.sl.length>=10){toast('10個まで。外してから選んでね');return;}else PF.sl.push(id);
-    saveProf();buildPick();collUI();return;}
   if(b.dataset.icsel){PF.ic=b.dataset.icsel;saveProf();collUI();profUI();return;}
   if(b.dataset.sel!==undefined){const [t,id]=b.dataset.sel.split(':');if(t==='f')PF.fr=id;else PF.nc=id;saveProf();collUI();profUI();return;}
   const k=b.dataset.k, g=GI[k]; if(!g||owns(k))return;
@@ -1597,6 +1599,7 @@ if(TEST||DEBUG)window.__sim=(k,n=600)=>{ // 確認用：台の真ん中に角度
   addPiece(k,PL.x+(window.__dx||0),holdY([],k)-(window.__slope?60:0),window.__a||0);const b=bods[0].b,y0=b.position.y,tr=[];if(window.__o){const o=__o;if(o.fr!==undefined)b.friction=o.fr;if(o.fs!==undefined)b.frictionStatic=o.fs;if(o.inf){const w=b.bounds.max.x-b.bounds.min.x,h=b.bounds.max.y-b.bounds.min.y;M.Body.setInertia(b,Math.max(b.inertia,b.mass*(w*w+h*h)/o.inf));}if(o.slop!==undefined)b.slop=o.slop;}
   for(let i=0;i<n;i++){const SB=window.__sub||SUB;for(let j=0;j<SB;j++)M.Engine.update(eng,1000/60/SB);damp();if(i%(window.__ev||30)===0)tr.push([Math.round(b.position.x-PL.x),Math.round(b.angle*57),+(b.position.y).toFixed(1),+b.velocity.x.toFixed(2),b.parts.length]);}
   const r={k,dx:Math.round(b.position.x-PL.x),ang:Math.round(b.angle*57),fell:b.position.y>PL.y,tr};[eng]=sv;bods.length=0;bods.push(...sv[1]);return r;};
+if(TEST)window.__stk=n=>{let same=0;for(let i=0;i<n;i++){G.st[G.cur]=-1;const c=G.h[0];doStock();if(G.h[0]===c)same++;}return same;}; // 確認用：空のストックから同じピースが出ないか
 if(TEST||DEBUG)window.__dbg=()=>({p:location.search.includes('disp')?dispP:(G?G.p:[]),cam,ph:G&&G.ph,w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
 let acc=0,lt=performance.now();
 function frame(t){
