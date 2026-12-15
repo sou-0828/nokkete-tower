@@ -348,7 +348,7 @@ const rk=()=>Math.floor(Math.random()*KINDS.length);
 /* ===== 物理 ===== */
 let eng, bods=[], pid=0;
 function world(){
-  eng=M.Engine.create({positionIterations:12,velocityIterations:10});
+  eng=M.Engine.create({positionIterations:12,velocityIterations:10,enableSleeping:!location.search.includes("nosleep")}); // 止まったピースは眠らせて細かい揺れを止める（ぶつかると起きる）
   M.Composite.add(eng.world,M.Bodies.rectangle(PL.x,PL.y,PL.w,PL.h,{isStatic:true,friction:1,frictionStatic:2}));
   bods=[];
 }
@@ -398,6 +398,7 @@ function startGame(mode,seats,picked){
 }
 function doDrop(){
   if(!G||G.ph!=='aim')return;
+  for(const o of bods)M.Sleeping.set(o.b,false); // 落とした瞬間にタワー全体を起こして、ふつうに揺れたり崩れたりするように
   const [k,x,a]=G.h; addPiece(k,x,holdY(G.p,k),a);
   G.ph='fall'; T.fr=0; T.slow=0; T.lost=false; T.by=G.cur;
 }
@@ -421,10 +422,10 @@ function nextTurn(){
 }
 const myTurn=()=>G&&G.ph==='aim'&&(role==='local'||G.s[G.cur][0]===myId);
 
+// ゆっくり動いているピースの横すべりを弱める（とがった所で立つピースが小さく跳ねて歩いていかないように）
+function damp(){for(const o of bods){const b=o.b,v=b.velocity;if(!b.isSleeping&&b.speed<1.2)M.Body.setVelocity(b,{x:v.x*.8,y:v.y});}}
 function hostStep(){
-  // 狙っているあいだはタワーを止めておく（止まったピースが細かく揺れて画面がカクカクしないように）
-  const frozen=role!=='demo'&&G&&G.ph==='aim';
-  if(!frozen)M.Engine.update(eng,1000/60);
+  M.Engine.update(eng,1000/60); damp();
   // 万一の暴れ止め：速さと回転に上限
   for(const o of bods){const b=o.b;
     if(b.speed>16)M.Body.setVelocity(b,{x:b.velocity.x*16/b.speed,y:b.velocity.y*16/b.speed});
@@ -969,6 +970,10 @@ setInterval(()=>{
 },2500);
 
 /* ===== ループ ===== */
+if(TEST||DEBUG)window.__sim=(k,n=600)=>{ // 確認用：台の真ん中に角度0で置いて、どこまで動くか
+  const sv=[eng,bods.slice()];world();bods.length=0;addPiece(k,PL.x+(window.__dx||0),holdY([],k),window.__a||0);const b=bods[0].b,y0=b.position.y,tr=[];if(window.__o){const o=__o;if(o.fr!==undefined)b.friction=o.fr;if(o.fs!==undefined)b.frictionStatic=o.fs;if(o.inf){const w=b.bounds.max.x-b.bounds.min.x,h=b.bounds.max.y-b.bounds.min.y;M.Body.setInertia(b,Math.max(b.inertia,b.mass*(w*w+h*h)/o.inf));}if(o.slop!==undefined)b.slop=o.slop;}
+  for(let i=0;i<n;i++){M.Engine.update(eng,1000/60);damp();if(i%(window.__ev||30)===0)tr.push([Math.round(b.position.x-PL.x),Math.round(b.angle*57),+(b.position.y).toFixed(1),+b.velocity.x.toFixed(2),b.parts.length]);}
+  const r={k,dx:Math.round(b.position.x-PL.x),ang:Math.round(b.angle*57),fell:b.position.y>PL.y,tr};[eng]=sv;bods.length=0;bods.push(...sv[1]);return r;};
 if(TEST||DEBUG)window.__dbg=()=>({p:G?G.p:[],cam,ph:G&&G.ph,w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
 let acc=0,lt=performance.now();
 function frame(t){
