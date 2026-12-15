@@ -34,7 +34,7 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .note{font-size:13px;margin:0;color:#5a4060}
 .or{text-align:center;font-size:13px;font-weight:800;color:#8a7090;margin:-4px 0}
 .codebox{text-align:center;font-weight:800}
-.codebox b{display:block;font:400 44px/1.1 'Dela Gothic One',sans-serif;letter-spacing:.15em}
+.codebox b{display:block;font:400 26px/1.2 'Dela Gothic One',sans-serif}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .modes button{background:#fff;font-size:15px}
 .rules{display:grid;gap:6px}
@@ -77,7 +77,31 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
 #win{font:400 clamp(28px,8vw,40px)/1.2 'Dela Gothic One',sans-serif;margin:4px 0}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:var(--pk);color:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:10px 18px;font:400 22px/1.3 'Dela Gothic One',sans-serif;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-@media(prefers-reduced-motion:reduce){.chip,#toast{transition:none}}
+#toast img{display:block;height:84px;margin:0 auto 4px}
+#dan{position:fixed;left:0;right:0;top:11%;height:36%;pointer-events:none;overflow:hidden;z-index:5}
+#dan div{position:absolute;left:100%;white-space:nowrap;font-weight:800;font-size:clamp(17px,4.6vw,22px);color:#fff;opacity:.88;
+  text-shadow:-1.5px -1.5px 0 #2a1830,1.5px -1.5px 0 #2a1830,-1.5px 1.5px 0 #2a1830,1.5px 1.5px 0 #2a1830;will-change:transform}
+#social{position:fixed;right:8px;top:46%;display:none;flex-direction:column;gap:8px;z-index:6}
+body.ingame.online #social{display:flex}
+#social button,.sbtn{min-height:44px;min-width:44px;padding:0 10px;font-size:13px;border-radius:12px;box-shadow:0 3px 0 var(--ink);border-width:2.5px;background:#fff}
+#social button.off{background:#ccc;text-decoration:line-through}
+.lsocial{display:none;gap:6px}
+body.online .lsocial{display:flex}
+.lsocial button{flex:1}
+#spick{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,calc(100% - 16px));background:var(--cream);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:8px;display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;z-index:8}
+#spick.on{display:grid}
+#spick button{min-height:0;height:auto;padding:4px 2px;border-radius:12px;border-width:2px;box-shadow:0 2px 0 var(--ink);background:#fff;font-size:11px;line-height:1.2;display:grid;justify-items:center;gap:2px}
+#spick img{width:46px;height:46px;object-fit:contain}
+#chat{position:fixed;left:8px;right:8px;bottom:92px;display:none;gap:6px;z-index:8;max-width:480px;margin:0 auto}
+#chat.on{display:flex}
+#chat input{flex:1;min-height:46px}
+#chat button{min-height:46px}
+#sbox{position:fixed;left:8px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);display:flex;flex-direction:column;gap:6px;z-index:7;pointer-events:none}
+.sb{display:flex;align-items:center;gap:6px;background:var(--cream);border:2.5px solid var(--ink);border-radius:16px 16px 16px 4px;box-shadow:0 3px 0 var(--ink);padding:4px 10px 4px 4px;font-weight:800;font-size:14px;animation:pop .25s ease-out;max-width:70vw}
+.sb img{width:52px;height:52px;object-fit:contain;flex:none}
+.sb small{display:block;font-size:11px;color:#6a5070}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.chip,#toast{transition:none}.sb{animation:none}}
 </style>
 </head>
 <body>
@@ -102,7 +126,7 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
 
 <section id="lobby" class="scr">
   <div class="panel">
-    <div class="codebox" id="codebox">待機中<span class="note">リンクを開いて「参加する」を押した人が、ここに集まります</span></div>
+    <div class="codebox" id="codebox"><b>待機中</b><span class="note">リンクを開いて「参加する」を押した人が、ここに集まります</span></div>
     <div class="modes"><button data-m="ffa">1:1:1:1<br>バトル</button><button data-m="team">2:2<br>チーム戦</button></div>
     <p class="note" id="mdesc"></p>
     <div class="rules">
@@ -112,6 +136,7 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
     </div>
     <ol id="seats"></ol>
     <p class="note" id="lmsg"></p>
+    <div class="lsocial"><button class="sbtn" id="lStamp">スタンプ</button><button class="sbtn" id="lChat">チャット</button><button class="sbtn" id="lDan">弾幕</button></div>
     <button id="bStart" class="pink">スタート</button>
     <button id="bLeave" class="ghost">もどる</button>
   </div>
@@ -125,8 +150,13 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
   <button id="bDrop" class="pink">落とす</button>
   <button id="bRotR" aria-label="右に回す（長押しで回し続ける）">↻</button>
 </div>
-<div id="over"><div class="panel"><div class="note">けっか</div><div id="win"></div><p class="note" id="wsub"></p><button id="bAgain" class="pink">もう一回</button><button id="bBack" class="ghost">ロビーへ</button></div></div>
+<div id="over"><div class="panel"><div class="note">けっか</div><div id="win"></div><p class="note" id="wsub"></p><button id="bAgain" class="pink">もう一回</button><button id="bBack" class="ghost">ロビーへ</button><div class="lsocial"><button class="sbtn" id="oStamp">スタンプ</button><button class="sbtn" id="oChat">チャット</button></div></div></div>
 <div id="toast"></div>
+<div id="dan" aria-hidden="true"></div>
+<div id="sbox" aria-live="polite"></div>
+<div id="social"><button id="gStamp">スタンプ</button><button id="gChat">チャット</button><button id="gDan">弾幕</button></div>
+<div id="spick" role="dialog" aria-label="スタンプ"></div>
+<form id="chat"><input id="chatIn" maxlength="20" placeholder="20文字まで" autocomplete="off" enterkeyhint="send"><button type="submit">送る</button><button type="button" id="chatX" class="ghost" aria-label="閉じる">×</button></form>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -514,12 +544,12 @@ function hud(){
   }
   const h=Math.max(0,Math.round(PL.y-PL.h/2-towerTop(G.p)));
   $('#info').textContent='高さ '+h+'cm'+(G.dl>=0&&G.ph==='aim'?'　のこり '+G.dl+'秒':'')+(role==='client'&&G.s.findIndex(s=>s[0]===myId)<0?'　（観戦中）':'');
-  if(G.mi!==lastMi){lastMi=G.mi;if(G.msg)toast(G.msg);}
+  if(G.mi!==lastMi){lastMi=G.mi;if(G.msg)toast(G.msg,stampImg(1));}
   if(G.ph==='over'&&!$('#over').classList.contains('on'))setTimeout(()=>{if(G&&G.ph==='over')showOver(true);},1200);
 }
 function showOver(on){
   const o=$('#over'); o.classList.toggle('on',on); if(!on||!G)return;
-  $('#win').textContent=G.w; $('#wsub').textContent=G.ws+'　（今回の高さ '+(G.mh||0)+'cm）';
+  $('#win').textContent=G.w; if(stampImg(0)){const i=new Image();i.src=stampImg(0);i.alt='';i.style.cssText='height:110px;display:block;margin:0 auto';$('#win').prepend(i);} $('#wsub').textContent=G.ws+'　（今回の高さ '+(G.mh||0)+'cm）';
   const mt=role==='local'?'':statText(myName); if(mt)$('#wsub').textContent+='\nあなたの戦績：'+mt;
   const ctl=role==='local'||role==='host';
   $('#bAgain').style.display=ctl?'':'none';
@@ -527,7 +557,7 @@ function showOver(on){
   if(!ctl)$('#wsub').textContent=G.ws+'（次はホストが決めます）';
 }
 let toastT=0;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600);}
+function toast(m,img){const t=$('#toast');t.textContent=m;if(img){const i=new Image();i.src=img;i.alt='';t.prepend(i);}t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600);}
 
 /* ===== ロビー ===== */
 const MDESC={ffa:'みんなで1つのタワーに順番に置く。落とした人から脱落、最後まで残った人の勝ち（2〜4人）',team:'あか→あお→あか→あおの順に同じタワーへ置く。落としたチームの負け（4人）'};
@@ -668,6 +698,7 @@ async function autoJoin(tries=0){
     rm.presence({n:myName}).catch(()=>{});
   }
   joining=false; $('#bJoin').disabled=false;
+  rm.onEvent(onEvent);
   screen('lobby'); renderLobby();
 }
 function retry(tries){
@@ -696,6 +727,7 @@ function rejoin(msg){
   setTimeout(()=>autoJoin(),400+Math.random()*1600);
 }
 function leave(msg){
+  closeChat(); $('#spick').classList.remove('on');
   if(rm){rm.leave().catch(()=>{});rm=null;}
   role='demo'; G=null; code=''; showOver(false); PL.w=240; world(); D.reset=0; screen('home'); if(msg)toast(msg);
 }
@@ -708,13 +740,24 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
     const pk=asHost?new Peer(hostId,ICE):new Peer(ICE);
     const hb=setInterval(()=>send({t:'p',p:mine}),1500); // 生存確認
     const send=m=>{for(const c of conns.values())if(c.open)try{c.send(m);}catch(e){}};
+    const lis=new Set(), deliver=m=>lis.forEach(f=>{try{f(m);}catch(e){}});
     const api={name,
       presence:async patch=>{mine={...mine,...patch};for(const k in patch)if(patch[k]===null)delete mine[k];send({t:'p',p:mine});},
       peers:()=>[{peer:me,isMe:true,sameTab:true,presence:mine},...[...others.values()].filter(o=>Date.now()-o.seen<6000)],
-      leave:async()=>{closed=true;clearInterval(hb);try{pk.destroy();}catch(e){}},connected:()=>!pk.disconnected};
+      leave:async()=>{closed=true;clearInterval(hb);lis.clear();try{pk.destroy();}catch(e){}},connected:()=>!pk.disconnected,
+      // 一瞬の出来事（スタンプ・チャット）。ホストが全員に配る
+      emit:(topic,data)=>{const m={t:'e',topic,data,from:me};if(asHost){deliver(m);send(m);}else send(m);},
+      onEvent:f=>{lis.add(f);return()=>lis.delete(f);}};
     const wire=c=>{
       conns.set(c.peer,c);
-      c.on('data',m=>{if(m&&m.t==='p'&&m.p&&typeof m.p==='object')others.set(c.peer,{peer:c.peer,isMe:false,sameTab:false,presence:m.p,seen:Date.now()});});
+      c.on('data',m=>{
+        if(!m||typeof m!=='object')return;
+        if(m.t==='p'&&m.p&&typeof m.p==='object')others.set(c.peer,{peer:c.peer,isMe:false,sameTab:false,presence:m.p,seen:Date.now()});
+        if(m.t==='e'&&typeof m.topic==='string'){
+          if(asHost){const r={t:'e',topic:m.topic,data:m.data,from:c.peer};deliver(r);send(r);}
+          else deliver(m);
+        }
+      });
       c.on('open',()=>{try{c.send({t:'p',p:mine});}catch(e){}});
       c.on('close',()=>{conns.delete(c.peer);others.delete(c.peer);});
     };
@@ -733,6 +776,71 @@ async function connect(){
   if(room){$('#bJoin').disabled=false;}
 }
 
+/* ===== スタンプ・チャット・弾幕 ===== */
+// [画像の番号, 言葉]  画像の番号は IMAGES の並び順
+const STAMPS=[[6,'よっしゃー！'],[7,'うそでしょ！？'],[8,'次はキミだ'],[9,'いけーっ！'],[5,'ギリギリ…'],[3,'ナイス〜'],[2,'慎重にね'],[4,'ドンマイ'],[0,'え？'],[1,'こわ…']];
+const SIMG=[];
+function buildStamps(){
+  STAMPS.forEach(([k],i)=>{
+    const K=KINDS[k]; if(!K){SIMG[i]='';return;}
+    const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), f=Math.min(124/K.w,124/K.h);
+    x.drawImage(K.img,(128-K.w*f)/2,(128-K.h*f)/2,K.w*f,K.h*f); SIMG[i]=c.toDataURL('image/png');
+  });
+  $('#spick').innerHTML=STAMPS.map(([,t],i)=>`<button data-s="${i}"><img src="${SIMG[i]}" alt="">${t}</button>`).join('');
+}
+const stampImg=i=>SIMG[i]||'';
+let lastStamp=0, lastChat=0, danOff=false;
+try{danOff=localStorage.getItem('nt-dan')==='off';}catch(e){}
+function nameOf(id){if(id===myId)return myName;const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
+function onEvent(m){
+  if(m.topic==='stamp'){const i=m.data&&m.data.s;if(Number.isInteger(i)&&i>=0&&i<STAMPS.length)showStamp(nameOf(m.from),i);}
+  if(m.topic==='chat'){const t=m.data&&m.data.t;if(typeof t==='string'&&t.trim())danmaku(t.trim().slice(0,20),m.from===myId);}
+}
+function showStamp(who,i){
+  const box=$('#sbox'), d=document.createElement('div'); d.className='sb';
+  const im=new Image(); im.src=SIMG[i]; im.alt=''; const t=document.createElement('div');
+  const n=document.createElement('small'); n.textContent=who; t.append(n,document.createTextNode(STAMPS[i][1]));
+  d.append(im,t); box.append(d); while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),2200);
+}
+const lanes=[0,0,0,0,0];
+function danmaku(text,mine){
+  if(danOff)return;
+  const box=$('#dan'), d=document.createElement('div'); d.textContent=text; if(mine)d.style.color='#ffe27a';
+  let li=0; for(let i=1;i<lanes.length;i++)if(lanes[i]<lanes[li])li=i;
+  lanes[li]=performance.now(); d.style.top=(li*19+2)+'%'; box.append(d);
+  const w=d.offsetWidth+box.clientWidth, dur=6500;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.style.left='8px';setTimeout(()=>d.remove(),3000);return;}
+  d.animate([{transform:'translateX(0)'},{transform:`translateX(${-w}px)`}],{duration:dur,easing:'linear'}).onfinish=()=>d.remove();
+  while(box.children.length>8)box.firstChild.remove();
+}
+function sendStamp(i){
+  if(!rm||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
+  rm.emit('stamp',{s:i}); $('#spick').classList.remove('on');
+}
+const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はスタンプだけ
+function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');$('#chatIn').focus();}
+function closeChat(){$('#chat').classList.remove('on');$('#chatIn').blur();}
+function toggleStamp(){if(!rm)return;closeChat();$('#spick').classList.toggle('on');}
+function toggleDan(){danOff=!danOff;try{localStorage.setItem('nt-dan',danOff?'off':'on');}catch(e){}if(danOff)$('#dan').innerHTML='';socialUI();toast(danOff?'弾幕オフ':'弾幕オン');}
+function socialUI(){
+  ['#gDan','#lDan'].forEach(s=>{$(s).classList.toggle('off',danOff);$(s).textContent=danOff?'弾幕オフ':'弾幕';});
+  const lk=chatLocked(); ['#gChat','#lChat','#oChat'].forEach(s=>{$(s).disabled=lk;});
+  if(lk&&$('#chat').classList.contains('on'))closeChat();
+  document.body.classList.toggle('online',!!rm&&role!=='local');
+}
+$('#spick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendStamp(+b.dataset.s);});
+['#gStamp','#lStamp','#oStamp'].forEach(s=>$(s).onclick=toggleStamp);
+['#gChat','#lChat','#oChat'].forEach(s=>$(s).onclick=openChat);
+['#gDan','#lDan'].forEach(s=>$(s).onclick=toggleDan);
+$('#chatX').onclick=closeChat;
+$('#chat').addEventListener('submit',e=>{
+  e.preventDefault(); const t=$('#chatIn').value.trim().slice(0,20);
+  if(!t||!rm||chatLocked()||performance.now()-lastChat<800)return; lastChat=performance.now();
+  rm.emit('chat',{t}); $('#chatIn').value='';
+});
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')closeChat();});
+
 /* ===== ループ ===== */
 let acc=0,lt=performance.now();
 function frame(t){
@@ -741,12 +849,12 @@ function frame(t){
     if(rotDir&&t-rotAt>250)inp.a+=rotDir*SPIN*dt/1000;} else rotDir=0;
   if(G&&G.r)PL.w=G.r.pw;
   if(role!=='client'){acc+=dt;let n=0;while(acc>=1000/60&&n<6){acc-=1000/60;hostStep();n++;}if(n===6)acc=0;}
-  netTick(); syncTurn(); draw(); hud();
+  netTick(); syncTurn(); draw(); hud(); socialUI();
   requestAnimationFrame(frame);
 }
 unlock().then(ok=>{
   if(!ok){screen('lock');return;}
-  screen('home'); loadKinds().then(()=>{world();requestAnimationFrame(frame);connect();});
+  screen('home'); loadKinds().then(()=>{buildStamps();world();requestAnimationFrame(frame);connect();});
 });
 }
 </script>
