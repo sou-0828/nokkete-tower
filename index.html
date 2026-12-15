@@ -82,9 +82,7 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
   <p class="sub">交代で積み上げて、落としたら負け</p>
   <div class="panel">
     <label>なまえ<input id="nm" maxlength="8" autocomplete="off"></label>
-    <button id="bCreate" disabled>部屋をつくる</button>
-    <div class="or">または部屋コードで参加</div>
-    <div class="row"><input id="code" maxlength="4" placeholder="コード4文字" autocomplete="off" autocapitalize="off"><button id="bJoin" disabled>入る</button></div>
+    <button id="bJoin" class="pink" disabled>参加する</button>
     <p id="onl" class="note">オンライン接続を準備しています…</p>
     <button id="bLocal" class="ghost">この端末だけで遊ぶ</button>
   </div>
@@ -92,7 +90,7 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
 
 <section id="lobby" class="scr">
   <div class="panel">
-    <div class="codebox" id="codebox">部屋コード<b id="lcode">----</b><span class="note">友達にこのコードを伝えてね</span></div>
+    <div class="codebox" id="codebox">待機中<span class="note">リンクを開いて「参加する」を押した人が、ここに集まります</span></div>
     <div class="modes"><button data-m="ffa">1:1:1:1<br>バトル</button><button data-m="team">2:2<br>チーム戦</button></div>
     <p class="note" id="mdesc"></p>
     <ol id="seats"></ol>
@@ -397,7 +395,6 @@ function renderLobby(){
   if(role==='client'){const hp=hostPeer(); const lob=hp&&hp.presence.lob; if(lob){mode=lob.m;list=lob.o||[];}}
   else if(role==='host')list=ord.map(id=>[id,peerName(id)]);
   $('#codebox').style.display=isLocal?'none':'';
-  $('#lcode').textContent=code.toUpperCase();
   document.querySelectorAll('.modes button').forEach(b=>{b.classList.toggle('sel',b.dataset.m===mode);b.disabled=!isHost;});
   $('#mdesc').textContent=MDESC[mode];
   const lbl=i=>i>=4?'<small>観戦</small>':mode==='team'?`<small>${i%2?'あお':'あか'}</small>`:'';
@@ -435,7 +432,7 @@ function netTick(){
   } else if(role==='client'){
     const hp=hostPeer();
     if(!hp){
-      if(hostSeen||performance.now()-joinAt>9000){leave(hostSeen?'ホストが部屋を出ました':'部屋が見つかりませんでした');}
+      if(hostSeen||performance.now()-joinAt>9000){rejoin(hostSeen?'ホストが抜けたので、つなぎ直します':'つなぎ直します');}
       return;
     }
     hostSeen=true;
@@ -482,6 +479,7 @@ addEventListener('keyup',e=>{keys[e.key]=0;});
 /* ===== ボタン ===== */
 const nm=$('#nm');
 try{nm.value=localStorage.getItem('nt-name')||'';}catch(e){}
+const hasName=!!nm.value;
 if(!nm.value)nm.value='プレイヤー'+Math.floor(Math.random()*90+10);
 const getName=()=>{const v=nm.value.trim().slice(0,8)||'プレイヤー';try{localStorage.setItem('nt-name',v);}catch(e){}return v;};
 
@@ -496,27 +494,32 @@ $('#seats').addEventListener('click',e=>{
 });
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{lobMode=b.dataset.m;lobKey='';renderLobby();});
 
-$('#bCreate').onclick=async()=>{
-  myName=getName(); const ch='abcdefghjkmnpqrstuvwxyz23456789';
-  code=Array.from({length:4},()=>ch[Math.floor(Math.random()*ch.length)]).join('');
-  $('#bCreate').disabled=true;
-  try{rm=await room.join(code,true);}catch(e){toast('部屋をつくれませんでした');$('#bCreate').disabled=false;return;}
-  $('#bCreate').disabled=false;
-  role='host'; ord=[]; G=null; lobKey=''; lastSend='';
-  rm.presence({n:myName,host:code,lob:{m:lobMode,o:[]},g:null}).catch(()=>{});
+// リンクを開いた人は全員同じ部屋へ。最初に来た人がホストになる
+let joining=false;
+async function autoJoin(tries=0){
+  if(joining&&tries===0)return; joining=true;
+  myName=getName(); code='lobby'; $('#bJoin').disabled=true;
+  if(tries===0)toast('つないでいます…');
+  try{
+    rm=await room.join(code,true);
+    role='host'; ord=[]; G=null; lobKey=''; lastSend='';
+    rm.presence({n:myName,host:code,lob:{m:lobMode,o:[]},g:null}).catch(()=>{});
+  }catch(e){
+    if(!(e&&e.type==='unavailable-id')){return retry(tries);}
+    try{rm=await room.join(code,false);}catch(e2){return retry(tries);}
+    role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
+    rm.presence({n:myName}).catch(()=>{});
+  }
+  joining=false; $('#bJoin').disabled=false;
   screen('lobby'); renderLobby();
-};
-$('#bJoin').onclick=async()=>{
-  const c=$('#code').value.trim().toLowerCase();
-  if(!/^[a-z0-9]{4}$/.test(c)){toast('コードは4文字です');return;}
-  myName=getName(); code=c;
-  $('#bJoin').disabled=true;toast('つないでいます…');
-  try{rm=await room.join(code,false);}catch(e){toast(e&&e.type==='peer-unavailable'?'その部屋は見つかりませんでした':'参加できませんでした');$('#bJoin').disabled=false;return;}
-  $('#bJoin').disabled=false;
-  role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
-  rm.presence({n:myName}).catch(()=>{});
-  screen('lobby'); renderLobby(); $('#lmsg').textContent='部屋をさがしています…';
-};
+}
+function retry(tries){
+  rm=null;
+  if(tries<5){setTimeout(()=>autoJoin(tries+1),700+Math.random()*1500);return;}
+  joining=false; $('#bJoin').disabled=false; toast('つながりませんでした。もう一度押してね');
+}
+$('#bJoin').onclick=()=>autoJoin();
+$('#nm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#bJoin').disabled)autoJoin();});
 $('#bStart').onclick=()=>{
   let seats;
   if(role==='local')seats=localSeats.map(s=>s.trim()).filter(Boolean).map((n,i)=>['L'+i,n]);
@@ -529,6 +532,11 @@ $('#bLeave').onclick=()=>leave();
 $('#bAgain').onclick=()=>{if(G&&(role==='local'||role==='host')){const s=role==='host'?G.s.filter(x=>ord.includes(x[0])):G.s;if(G.m==='team'&&s.length!==4||s.length<2){backToLobby();return;}startGame(G.m,s);hudKey='';}};
 $('#bBack').onclick=()=>{if(role==='client')leave();else if(role==='local'){leave();}else backToLobby();};
 function backToLobby(){G=null;showOver(false);lobKey='';screen('lobby');renderLobby();}
+function rejoin(msg){
+  if(rm){rm.leave().catch(()=>{});rm=null;}
+  role='demo'; G=null; showOver(false); screen('home'); toast(msg);
+  setTimeout(()=>autoJoin(),400+Math.random()*1600);
+}
 function leave(msg){
   if(rm){rm.leave().catch(()=>{});rm=null;}
   role='demo'; G=null; code=''; showOver(false); world(); D.reset=0; screen('home'); if(msg)toast(msg);
@@ -540,14 +548,15 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
   return {join:(name,asHost)=>new Promise((res,rej)=>{
     const others=new Map(), conns=new Map(); let mine={}, me='', closed=false, hostId='nottower-'+ROOMKEY+'-'+name;
     const pk=asHost?new Peer(hostId,ICE):new Peer(ICE);
+    const hb=setInterval(()=>send({t:'p',p:mine}),1500); // 生存確認
     const send=m=>{for(const c of conns.values())if(c.open)try{c.send(m);}catch(e){}};
     const api={name,
       presence:async patch=>{mine={...mine,...patch};for(const k in patch)if(patch[k]===null)delete mine[k];send({t:'p',p:mine});},
-      peers:()=>[{peer:me,isMe:true,sameTab:true,presence:mine},...others.values()],
-      leave:async()=>{closed=true;try{pk.destroy();}catch(e){}},connected:()=>!pk.disconnected};
+      peers:()=>[{peer:me,isMe:true,sameTab:true,presence:mine},...[...others.values()].filter(o=>Date.now()-o.seen<6000)],
+      leave:async()=>{closed=true;clearInterval(hb);try{pk.destroy();}catch(e){}},connected:()=>!pk.disconnected};
     const wire=c=>{
       conns.set(c.peer,c);
-      c.on('data',m=>{if(m&&m.t==='p'&&m.p&&typeof m.p==='object')others.set(c.peer,{peer:c.peer,isMe:false,sameTab:false,presence:m.p});});
+      c.on('data',m=>{if(m&&m.t==='p'&&m.p&&typeof m.p==='object')others.set(c.peer,{peer:c.peer,isMe:false,sameTab:false,presence:m.p,seen:Date.now()});});
       c.on('open',()=>{try{c.send({t:'p',p:mine});}catch(e){}});
       c.on('close',()=>{conns.delete(c.peer);others.delete(c.peer);});
     };
@@ -561,9 +570,9 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
   })};
 }
 async function connect(){
-  if(window.Peer){room=peerRoom();$('#onl').textContent='部屋をつくって、コードを友達に送ってね（ログイン不要）';}
+  if(window.Peer){room=peerRoom();$('#onl').textContent=hasName?'前回の名前で入っています。そのまま「参加する」を押してね':'名前を決めて「参加する」を押してね';}
   else $('#onl').textContent='通信の部品を読み込めませんでした。ページを再読み込みしてください。';
-  if(room){$('#bCreate').disabled=false;$('#bJoin').disabled=false;}
+  if(room){$('#bJoin').disabled=false;}
 }
 
 /* ===== ループ ===== */
