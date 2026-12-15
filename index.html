@@ -422,7 +422,9 @@ function nextTurn(){
 const myTurn=()=>G&&G.ph==='aim'&&(role==='local'||G.s[G.cur][0]===myId);
 
 function hostStep(){
-  M.Engine.update(eng,1000/60);
+  // 狙っているあいだはタワーを止めておく（止まったピースが細かく揺れて画面がカクカクしないように）
+  const frozen=role!=='demo'&&G&&G.ph==='aim';
+  if(!frozen)M.Engine.update(eng,1000/60);
   // 万一の暴れ止め：速さと回転に上限
   for(const o of bods){const b=o.b;
     if(b.speed>16)M.Body.setVelocity(b,{x:b.velocity.x*16/b.speed,y:b.velocity.y*16/b.speed});
@@ -967,7 +969,7 @@ setInterval(()=>{
 },2500);
 
 /* ===== ループ ===== */
-if(TEST||DEBUG)window.__dbg=()=>({cam,ph:G&&G.ph,w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
+if(TEST||DEBUG)window.__dbg=()=>({p:G?G.p:[],cam,ph:G&&G.ph,w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
 let acc=0,lt=performance.now();
 function frame(t){
   const dt=Math.min(100,t-lt); lt=t;
