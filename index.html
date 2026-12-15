@@ -1097,7 +1097,7 @@ setInterval(()=>{
 
 /* ===== 自分のデータ（ID）・称号・アイコン ===== */
 // Firebase（Firestore）の設定。Muse から届いたら入れる。null のあいだは、この端末だけに保存
-const FB=null;
+const FB='https://nokkete-tower-players.katou-souma-0828.workers.dev';
 const MASU=k=>k>=2&&k!==10&&k<16, FUJI=k=>k===10; // 升谷のピース・藤居のピース（IMAGES の並び順）
 const IDCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>IDCH[b%32]).join('');
@@ -1198,12 +1198,12 @@ function showNewTitles(){ // 取った称号を順番に知らせる
   if(newTitles.length)setTimeout(showNewTitles,1800);
 }
 
-// ---- クラウド（Firestore）と同期 ----
-const fbUrl=id=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/players/${id}?key=${FB.apiKey}`;
-function toFs(p){const st={};for(const k in ST0)st[k]={integerValue:String(p.st[k]|0)};
-  return {fields:{n:{stringValue:String(p.n||'').slice(0,8)},st:{mapValue:{fields:st}},tt:{arrayValue:{values:p.tt.map(t=>({stringValue:t}))}},ti:{stringValue:p.ti||''},ic:{stringValue:p.ic||''},ua:{integerValue:String(p.ua|0)}}};}
-function fromFs(d){const f=d&&d.fields;if(!f)return null;const st={...ST0};const sf=f.st&&f.st.mapValue&&f.st.mapValue.fields||{};for(const k in ST0)if(sf[k])st[k]=+sf[k].integerValue||0;
-  return {n:f.n?f.n.stringValue:'',st,tt:(f.tt&&f.tt.arrayValue&&f.tt.arrayValue.values||[]).map(v=>v.stringValue).filter(t=>TT[t]),ti:f.ti?f.ti.stringValue:'',ic:f.ic?f.ic.stringValue:'',ua:f.ua?+f.ua.integerValue:0};}
+// ---- クラウド（Cloudflare Workers）と同期 ----
+const fbUrl=id=>`${FB}/players/${encodeURIComponent(id)}`;
+function toFs(p){const st={};for(const k in ST0)st[k]=p.st[k]|0;
+  return {n:String(p.n||'').slice(0,8),st,tt:[...p.tt],ti:p.ti||'',ic:p.ic||'',ua:p.ua|0};}
+function fromFs(d){if(!d||typeof d!=='object'||!d.st)return null;const st={...ST0};for(const k in ST0)st[k]=+d.st[k]||0;
+  return {n:typeof d.n==='string'?d.n:'',st,tt:(Array.isArray(d.tt)?d.tt:[]).filter(t=>TT[t]),ti:d.ti||'',ic:d.ic||'',ua:+d.ua||0};}
 function mergeProf(a,b){ // 2つの端末の記録を合わせる：称号は両方、数は多いほう（リセットした側を優先）
   if(!b)return a; const o={...a};
   if((a.st.rv|0)!==(b.st.rv|0))o.st={...((a.st.rv|0)>(b.st.rv|0)?a.st:b.st)};
@@ -1213,7 +1213,7 @@ function mergeProf(a,b){ // 2つの端末の記録を合わせる：称号は両
 }
 let syncState=FB&&!TEST?'つないでいます…':'この端末に保存', syncBusy=null, syncT=0;
 async function fbGet(id){const r=await fetch(fbUrl(id));if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return fromFs(await r.json());}
-async function fbPut(p){const r=await fetch(fbUrl(p.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(toFs(p))});if(!r.ok)throw new Error(r.status);}
+async function fbPut(p){const r=await fetch(fbUrl(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(toFs(p))});if(!r.ok)throw new Error(r.status);}
 async function syncNow(){
   if(!FB||TEST||!PF)return;
   if(syncBusy)return syncBusy;
