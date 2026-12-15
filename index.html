@@ -1296,7 +1296,7 @@ $('#pfCopy').onclick=async()=>{try{await navigator.clipboard.writeText(PF.id);to
 let swArm=0;
 $('#pfSw').onclick=async()=>{ // 別の端末で使っていたIDにする（この端末の記録は合わせる）
   const id=$('#pfIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(id.length!==6||[...id].some(c=>!IDCH.includes(c))){$('#pfMsg').textContent='IDは6文字です（例：K7Q2M9）';return;}
+  if(id.length!==6||!/^[A-Z0-9]{6}$/.test(id)){$('#pfMsg').textContent='IDは6文字です（例：K7Q2M9）';return;}
   if(id===PF.id){$('#pfMsg').textContent='いまのIDと同じです';return;}
   if(!FB||TEST){$('#pfMsg').textContent='まだクラウドの準備中なので、IDの切りかえはできません';return;}
   if(!swArm){swArm=1;$('#pfSw').textContent='もう一度押すと切りかえ';$('#pfMsg').textContent='この端末の記録は、そのIDの記録に合わせて1つになります';return;}
