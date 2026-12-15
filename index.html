@@ -918,7 +918,7 @@ $('#chatX').onclick=closeChat;
 $('#chat').addEventListener('submit',e=>{
   e.preventDefault(); const t=$('#chatIn').value.trim().slice(0,20);
   if(!t||!rm||chatLocked()||performance.now()-lastChat<800)return; lastChat=performance.now();
-  rm.emit('chat',{t}); $('#chatIn').value='';
+  rm.emit('chat',{t}); $('#chatIn').value=''; closeChat(); // 送ったら入力欄を閉じる
 });
 $('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')closeChat();});
 $('#chatIn').addEventListener('blur',()=>{scrollTo(0,0);setTimeout(resize,300);});
