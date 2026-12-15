@@ -66,6 +66,18 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .tib{min-height:0;padding:6px 10px;display:grid;text-align:left;gap:1px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:12px;font-size:14px}
 .tib small{font-size:11px;font-weight:700;color:#6a5070}
 .tib.sel{background:var(--y)}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tt{min-height:0;height:auto;align-content:space-between;padding:4px 5px 5px;border-width:2px;border-radius:10px;box-shadow:0 2px 0 var(--ink);background:#f1ebe2;border-color:#a99;display:grid;gap:3px;text-align:left;color:#7a6a70}
+.tt b{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tt span{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+.tt .bar{height:5px;border-radius:3px;background:#e0d5c4;overflow:hidden;display:block}
+.tt .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb84d,#ff7a59)}
+.tt .bar.none{background:repeating-linear-gradient(90deg,#e0d5c4 0 5px,transparent 5px 8px)}
+.tt small{font-size:9px;font-weight:800;color:#8a7a70}
+.tt.ok{background:#fff;border-color:var(--ink);color:var(--ink)}
+.tt.ok .bar i{background:#4cc38a}.tt.ok small{color:#2a9a66}
+.tt.sel{background:var(--y)}
+.tnote{margin:2px 0 0;font-size:11px}
 .tib b em{font-style:normal;font-size:11px;color:#8a7a70;margin-left:6px}
 .tg{background:#fff;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--ink)}
 .tg summary{list-style:none;display:grid;grid-template-columns:4.6em 1fr auto;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;min-height:40px}
@@ -1453,22 +1465,18 @@ function profUI(){
     return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<span class="lkav">'+avHTML(i.id)+'</span>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
   let h='', g='';
   $('#pfCount').textContent=PF.tt.filter(t=>TT[t]).length+' / '+TITLES.length;
-  h+=`<button class="tib${PF.ti?'':' sel'}" data-ti="">称号なし</button>`;
-  for(const gn of [...new Set(TITLES.map(t=>t.g))]){
-    const list=TITLES.filter(t=>t.g===gn), own=list.filter(t=>PF.tt.includes(t.id)).length;
-    const nx=list.find(t=>!PF.tt.includes(t.id)&&tProg(t))||list.find(t=>!PF.tt.includes(t.id));
-    let mid;
-    if(!nx)mid='<b>コンプリート！</b><i class="bar"><i style="width:100%"></i></i><small></small>';
-    else{const pr=tProg(nx);mid=`<b>${esc(nx.n)}</b>`+(pr?`<i class="bar"><i style="width:${Math.round(pr[0]/pr[1]*100)}%"></i></i><small>${pr[0]}/${pr[1]}${pr[2]||''}</small>`:'<i class="bar none"></i><small>1回で解放</small>');}
-    h+=`<details class="tg"${tgOpen.has(gn)?' open':''} data-g="${esc(gn)}"><summary><span class="tgn">${esc(gn)}</span><span class="tgx">${mid}</span><span class="tgc">${own}/${list.length}</span></summary><div class="tgl">`;
-    for(const t of list){const ok=PF.tt.includes(t.id),pr=ok?null:tProg(t);h+=`<button class="tib${PF.ti===t.id?' sel':''}" data-ti="${t.id}" ${ok?'':'disabled'}><b>${ok?'':'🔒 '}${esc(t.n)}${pr?`<em>${pr[0]}/${pr[1]}${pr[2]||''}</em>`:''}</b><small>${esc(t.d)}</small></button>`;}
-    h+='</div></details>';
-  }
+  h+='<div class="tgrid">'+`<button class="tt ok${PF.ti?'':' sel'}" data-ti=""><b>称号なし</b><span></span></button>`;
+  for(const t of TITLES){const ok=PF.tt.includes(t.id),pr=ok?null:tProg(t);
+    const bar=ok?'<i class="bar"><i style="width:100%"></i></i><small>✓</small>':pr?`<i class="bar"><i style="width:${Math.round(pr[0]/pr[1]*100)}%"></i></i><small>${pr[0]}/${pr[1]}</small>`:'<i class="bar none"></i><small>1回</small>';
+    h+=`<button class="tt${ok?' ok':''}${PF.ti===t.id?' sel':''}" data-ti="${t.id}" data-d="${esc(t.d)}"><b>${esc(t.n)}</b><span>${bar}</span></button>`;}
+  h+='</div><p class="note tnote">押すと条件が出ます。取った称号は押すと選べます</p>';
   $('#pfTitles').innerHTML=h;
 }
 $('#pfIcons').addEventListener('click',e=>{const b=e.target.closest('button[data-ic]');if(!b||b.disabled)return;PF.ic=b.dataset.ic;saveProf();profUI();});
 $('#pfTitles').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g!==undefined){if(d.open)tgOpen.add(d.dataset.g);else tgOpen.delete(d.dataset.g);}},true);
-$('#pfTitles').addEventListener('click',e=>{const b=e.target.closest('button[data-ti]');if(!b||b.disabled)return;PF.ti=b.dataset.ti;saveProf();profUI();});
+$('#pfTitles').addEventListener('click',e=>{const b=e.target.closest('button[data-ti]');if(!b)return;const id=b.dataset.ti;
+  if(id&&!PF.tt.includes(id)){toast(TT[id].n+'：'+TT[id].d);return;}
+  PF.ti=id;saveProf();profUI();if(id)toast('『'+TT[id].n+'』'+TT[id].d);});
 $('#idBtn').onclick=()=>{screen('acct');$('#pfIn').value='';swArm=0;$('#pfSw').textContent='このIDにする';$('#pfMsg').textContent='';profUI();};
 $('#acBack').onclick=()=>{screen('home');profUI();};
 $('#pfCopy').onclick=async()=>{try{await navigator.clipboard.writeText(PF.id);toast('IDをコピーしました');}catch(e){toast('ID：'+PF.id);}};
