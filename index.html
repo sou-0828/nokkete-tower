@@ -362,6 +362,9 @@ let inp={x:200,a:0,d:0};
 let myId='me', myName='', lastTn=0, lastMi=0, P=[], dispP=[];
 let room=null, rm=null, code='', lobMode='ffa', ord=[], hostSeen=false, joinAt=0;
 const D={t:0,reset:0};
+const TEST=location.search.includes('test');           // テスト用リンク：CPUと対戦
+const CPUN={cpu1:'CPUいち',cpu2:'CPUに',cpu3:'CPUさん'};
+const isCpu=id=>typeof id==='string'&&id.startsWith('cpu');
 // ルール（ホストが決める）。前回の設定を覚えておく
 let RL={t:25,sz:1,pw:240};
 try{const r=JSON.parse(localStorage.getItem('nt-rules')||'null');if(r&&[15,25,40,0].includes(r.t)&&[.8,1,1.25].includes(r.sz)&&[180,240,300].includes(r.pw))RL=r;}catch(e){}
@@ -408,6 +411,7 @@ function hostStep(){
   if(G.ph==='aim'){
     const sid=G.s[G.cur][0];
     if(role==='local'||sid===myId){G.h[1]=inp.x;G.h[2]=inp.a;if(inp.d){inp.d=0;doDrop();}}
+    else if(isCpu(sid))cpuStep();
     else{
       const pr=rm&&rm.peers().find(p=>p.peer===sid), i=pr&&pr.presence&&pr.presence.in;
       if(i&&i.t===G.tn){G.h[1]=clampX(+i.x||0);G.h[2]=+i.a||0;if(i.d)doDrop();}
@@ -569,6 +573,7 @@ function renderLobby(){
   if(role==='client'){const hp=hostPeer(); const lob=hp&&hp.presence.lob; if(lob){mode=lob.m;list=lob.o||[];if(lob.r&&typeof lob.r==='object')rules=lob.r;}}
   else if(role==='host')list=ord.map(id=>[id,peerName(id)]);
   $('#codebox').style.display=isLocal?'none':'';
+  if(TEST)$('#codebox').innerHTML='<b>テストモード</b><span class="note">CPU 3人と対戦します。CPUもスタンプやチャットを送ってきます</span>';
   document.querySelectorAll('.modes button').forEach(b=>{b.classList.toggle('sel',b.dataset.m===mode);b.disabled=!isHost;});
   $('#mdesc').textContent=MDESC[mode];
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{b.classList.toggle('sel',b.dataset.v===String(rules[g.dataset.r]));b.disabled=!isHost;}));
@@ -588,7 +593,7 @@ function renderLobby(){
   $('#lmsg').textContent=role==='client'?'ホストがスタートするのを待っています…':ok?'':(mode==='team'?'4人そろうとスタートできます':'2人以上でスタートできます')+(role==='host'?'（いま'+n+'人）':'');
 }
 const hostPeer=()=>rm&&rm.peers().find(p=>p.presence&&p.presence.host===code&&!p.sameTab);
-const peerName=id=>{const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'？';};
+const peerName=id=>{if(CPUN[id])return CPUN[id];const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'？';};
 
 let lastSend='', sendTick=0, lobKey='';
 function netTick(){
@@ -596,7 +601,7 @@ function netTick(){
   const me=rm.peers().find(p=>p.sameTab); if(me)myId=me.peer;
   if(role==='host'){
     const here=rm.peers().filter(p=>typeof(p.presence&&p.presence.n)==='string').map(p=>p.peer);
-    ord=ord.filter(id=>here.includes(id)); here.forEach(id=>{if(!ord.includes(id))ord.push(id);});
+    ord=ord.filter(id=>here.includes(id)||isCpu(id)); here.forEach(id=>{if(!ord.includes(id)){if(TEST)ord.unshift(id);else ord.push(id);}});
     if(!G){
       const lob={m:lobMode,r:RL,o:ord.map(id=>[id,peerName(id)])}, k=JSON.stringify(lob);
       if(k!==lobKey){lobKey=k;renderLobby();}
@@ -688,8 +693,8 @@ async function autoJoin(tries=0){
   myName=getName(); code='lobby'; $('#bJoin').disabled=true;
   if(tries===0)toast('つないでいます…');
   try{
-    rm=await room.join(code,true);
-    role='host'; ord=[]; G=null; lobKey=''; lastSend='';
+    rm=TEST?soloRoom():await room.join(code,true);
+    role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
     rm.presence({n:myName,host:code,lob:{m:lobMode,r:RL,o:[]},g:null}).catch(()=>{});
   }catch(e){
     if(!(e&&e.type==='unavailable-id')){return retry(tries);}
@@ -771,6 +776,7 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
   })};
 }
 async function connect(){
+  if(TEST){room={};$('#onl').textContent='テストモード：CPUと対戦します（ほかの人は入ってきません）';$('#bJoin').disabled=false;return;}
   if(window.Peer){room=peerRoom();$('#onl').textContent=hasName?'前回の名前で入っています。そのまま「参加する」を押してね':'名前を決めて「参加する」を押してね';}
   else $('#onl').textContent='通信の部品を読み込めませんでした。ページを再読み込みしてください。';
   if(room){$('#bJoin').disabled=false;}
@@ -791,7 +797,7 @@ function buildStamps(){
 const stampImg=i=>SIMG[i]||'';
 let lastStamp=0, lastChat=0, danOff=false;
 try{danOff=localStorage.getItem('nt-dan')==='off';}catch(e){}
-function nameOf(id){if(id===myId)return myName;const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
+function nameOf(id){if(id===myId)return myName;if(CPUN[id])return CPUN[id];const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
 function onEvent(m){
   if(m.topic==='stamp'){const i=m.data&&m.data.s;if(Number.isInteger(i)&&i>=0&&i<STAMPS.length)showStamp(nameOf(m.from),i);}
   if(m.topic==='chat'){const t=m.data&&m.data.t;if(typeof t==='string'&&t.trim())danmaku(t.trim().slice(0,20),m.from===myId);}
@@ -815,17 +821,18 @@ function danmaku(text,mine){
   while(box.children.length>8)box.firstChild.remove();
 }
 function sendStamp(i){
-  if(!rm||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
+  if(!rm||chatLocked()||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
   rm.emit('stamp',{s:i}); $('#spick').classList.remove('on');
 }
-const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はスタンプだけ
+const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はチャットもスタンプもなし
 function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');$('#chatIn').focus();}
 function closeChat(){$('#chat').classList.remove('on');$('#chatIn').blur();}
-function toggleStamp(){if(!rm)return;closeChat();$('#spick').classList.toggle('on');}
+function toggleStamp(){if(!rm||chatLocked())return;closeChat();$('#spick').classList.toggle('on');}
 function toggleDan(){danOff=!danOff;try{localStorage.setItem('nt-dan',danOff?'off':'on');}catch(e){}if(danOff)$('#dan').innerHTML='';socialUI();toast(danOff?'弾幕オフ':'弾幕オン');}
 function socialUI(){
   ['#gDan','#lDan'].forEach(s=>{$(s).classList.toggle('off',danOff);$(s).textContent=danOff?'弾幕オフ':'弾幕';});
-  const lk=chatLocked(); ['#gChat','#lChat','#oChat'].forEach(s=>{$(s).disabled=lk;});
+  const lk=chatLocked(); ['#gChat','#lChat','#oChat','#gStamp','#lStamp','#oStamp'].forEach(s=>{$(s).disabled=lk;});
+  if(lk&&$('#spick').classList.contains('on'))$('#spick').classList.remove('on');
   if(lk&&$('#chat').classList.contains('on'))closeChat();
   document.body.classList.toggle('online',!!rm&&role!=='local');
 }
@@ -840,6 +847,56 @@ $('#chat').addEventListener('submit',e=>{
   rm.emit('chat',{t}); $('#chatIn').value='';
 });
 $('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')closeChat();});
+
+/* ===== テストモード：自分ひとりの部屋とCPU ===== */
+function soloRoom(){
+  const lis=new Set(); let mine={};
+  return {name:'solo',presence:async p=>{mine={...mine,...p};},
+    peers:()=>[{peer:'me',isMe:true,sameTab:true,presence:mine}],
+    leave:async()=>{lis.clear();},connected:()=>true,
+    emit:(topic,data,from)=>lis.forEach(f=>f({topic,data,from:from||'me'})),
+    onEvent:f=>{lis.add(f);return()=>lis.delete(f);}};
+}
+// CPU：すき間の少ない低い場所に、背が低くなる向きで置く（少しだけ狙いがぶれる）
+const CP={tn:-1};
+function cpuPlan(){
+  const k=G.h[0], S=shape(k,sz()), L=PL.x-PL.w/2, Rt=PL.x+PL.w/2, top=new Array(81).fill(1e4);
+  for(let i=0;i<=80;i++){const x=i*5;if(x>=L&&x<=Rt)top[i]=PL.y-PL.h/2;}
+  for(const o of bods){
+    const parts=o.b.parts.length>1?o.b.parts.slice(1):[o.b];
+    for(const pt of parts){const v=pt.vertices;for(let j=0;j<v.length;j++){const a=v[j],b=v[(j+1)%v.length],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3));
+      for(let q=0;q<=n;q++){const x=a.x+(b.x-a.x)*q/n,y=a.y+(b.y-a.y)*q/n,i=Math.round(x/5);if(i>=0&&i<=80&&y<top[i])top[i]=y;}}}
+  }
+  let best={sc:-1e9,x:PL.x,a:0};
+  for(const a of [0,Math.PI/2,-Math.PI/2,Math.PI]){
+    const c=Math.cos(a),sn=Math.sin(a), pts=S.v.map(p=>{const x=p.x-S.c.x,y=p.y-S.c.y;return{x:x*c-y*sn,y:x*sn+y*c};});
+    const mnx=Math.min(...pts.map(p=>p.x)),mxx=Math.max(...pts.map(p=>p.x)),hgt=Math.max(...pts.map(p=>p.y))-Math.min(...pts.map(p=>p.y));
+    for(let x=L-mnx;x<=Rt-mxx;x+=5){
+      const i0=Math.max(0,Math.round((x+mnx)/5)),i1=Math.min(80,Math.round((x+mxx)/5)),u=top.slice(i0,i1+1);
+      if(!u.length)continue;
+      const hi=Math.min(...u), lo=Math.max(...u.filter(v=>v<1e4));
+      const sc=hi-(lo-hi)*.7-hgt*.5-Math.abs(x-PL.x)*.15;
+      if(sc>best.sc)best={sc,x,a};
+    }
+  }
+  CP.x=clampX(best.x+(Math.random()-.5)*14); CP.a=best.a+(Math.random()-.5)*.16; CP.t=0; CP.w=0;
+}
+function cpuStep(){
+  if(CP.tn!==G.tn){CP.tn=G.tn;cpuPlan();}
+  if(++CP.t<40)return;                                  // 考え中
+  const dx=CP.x-G.h[1], da=CP.a-G.h[2];
+  G.h[1]+=Math.sign(dx)*Math.min(Math.abs(dx),3); G.h[2]+=Math.sign(da)*Math.min(Math.abs(da),.045);
+  if(Math.abs(dx)<.5&&Math.abs(da)<.01&&++CP.w>30)doDrop();
+}
+// CPUもときどきスタンプやチャットを送る（自分の番のCPUは送らない）
+const CPHR=['いけー','やばいやばい','ｗｗｗ','たかっ','ナイス','ぐらぐらしてる','がんばれ〜','こわいって','それアリ？','おしい！'];
+setInterval(()=>{
+  if(!TEST||!rm||!G||G.ph==='over'||Math.random()>.4)return;
+  const c=G.s.filter((q,i)=>isCpu(q[0])&&i!==G.cur&&G.al[i]); if(!c.length)return;
+  const who=c[Math.floor(Math.random()*c.length)][0];
+  if(Math.random()<.5)rm.emit('stamp',{s:[0,2,3,4,5,6,7,8,9][Math.floor(Math.random()*9)]},who);
+  else rm.emit('chat',{t:CPHR[Math.floor(Math.random()*CPHR.length)]},who);
+},2500);
 
 /* ===== ループ ===== */
 let acc=0,lt=performance.now();
