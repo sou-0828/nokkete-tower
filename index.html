@@ -99,7 +99,7 @@ body.online .lsocial{display:flex}
 #sback.on{display:block}
 #spick button{min-height:0;height:auto;padding:4px 2px;border-radius:12px;border-width:2px;box-shadow:0 2px 0 var(--ink);background:#fff;font-size:11px;line-height:1.2;display:grid;justify-items:center;gap:2px}
 #spick img{width:46px;height:46px;object-fit:contain}
-#chat{position:fixed;left:8px;right:8px;bottom:92px;display:none;gap:6px;z-index:8;max-width:480px;margin:0 auto}
+#chat{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));display:none;gap:6px;z-index:8;max-width:480px;margin:0 auto}
 #chat.on{display:flex}
 #chat input{flex:1;min-height:46px}
 #chat button{min-height:46px}
@@ -462,10 +462,13 @@ function demoStep(fell){
 
 /* ===== 描画 ===== */
 const cv=$('#cv'), cx=cv.getContext('2d');
-let cam=null, zs=null, dpr=1;
+let cam=null, zs=null, dpr=1, camK='', camTop=0, zMin={g:'',v:1};
 const stars=Array.from({length:70},()=>[Math.random(),Math.random()*.7,Math.random()*1.5+.5]);
-function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;}
+function resize(){if(document.activeElement===$('#chatIn'))return; dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;}
 addEventListener('resize',resize); resize();
+// 文字を打つときに画面が下にずれないよう、ずれたらすぐ戻す
+addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);});
+if(window.visualViewport)visualViewport.addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0);});
 
 function draw(){
   if(DEBUG&&location.search.includes('shapes')){ // 開発用：全ピースの当たり判定一覧
@@ -482,10 +485,17 @@ function draw(){
   }
   let hold=null;
   if(G&&G.ph==='aim'){const k=G.h[0],m=myTurn();hold=[k,m?inp.x:G.h[1],holdY(G.p,k),(m?inp.a:G.h[2])];}
-  const top=hold?hold[2]-shape(hold[0],sz()).r:towerTop(p)-120;
   const ingame=document.body.classList.contains('ingame');
-  // 高く積むほどカメラを引いて、台とてっぺんが両方見えるように（最大で 0.4 倍まで）
-  const tz=ingame?Math.max(sc0*.4,Math.min(sc0,H*.68/(PL.y+150-top))):sc0;
+  // カメラの目標は「ターンが変わったとき」だけ更新する（落ちている途中や細かい揺れで画面が動かないように）
+  let top;
+  if(ingame&&G){
+    const k=G.gid+':'+G.tn;
+    if((G.ph==='aim'&&k!==camK)||!camK){camK=k;camTop=hold?hold[2]-shape(hold[0],sz()).r:towerTop(G.p)-120;}
+    top=camTop;
+  } else {top=hold?hold[2]-shape(hold[0],sz()).r:towerTop(p)-120;camK='';}
+  // 高く積むほどカメラを引いて、台とてっぺんが両方見えるように（最大で 0.4 倍まで。試合中は引くだけで寄らない）
+  let tz=ingame?Math.max(sc0*.4,Math.min(sc0,H*.68/(PL.y+150-top))):sc0;
+  if(ingame){const gk=G?G.gid:'';if(zMin.g!==gk)zMin={g:gk,v:1};zMin.v=Math.min(zMin.v,tz/sc0);tz=zMin.v*sc0;} else zMin={g:'',v:1};
   zs=zs===null?tz:zs+(tz-zs)*.06;
   const sc=zs, vh=H/sc, vw=W/sc;
   const tgt=ingame?Math.min(PL.y+150-vh,top-vh*.32):Math.min(PL.y-vh*.66,top-vh*.32);
@@ -881,7 +891,7 @@ const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番�
 // スタンプ一覧・チャット欄の外側をタップしたら閉じる（下のボタンは反応しない）
 const back=()=>$('#sback').classList.toggle('on',$('#spick').classList.contains('on')||$('#chat').classList.contains('on'));
 function closeStamp(){$('#spick').classList.remove('on');back();}
-function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');back();$('#chatIn').focus();}
+function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');back();$('#chatIn').focus({preventScroll:true});scrollTo(0,0);}
 function closeChat(){$('#chat').classList.remove('on');$('#chatIn').blur();back();}
 function toggleStamp(){if(!rm||chatLocked())return;closeChat();$('#spick').classList.toggle('on');back();}
 $('#sback').addEventListener('pointerdown',e=>{e.preventDefault();closeStamp();closeChat();});
@@ -904,6 +914,7 @@ $('#chat').addEventListener('submit',e=>{
   rm.emit('chat',{t}); $('#chatIn').value='';
 });
 $('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')closeChat();});
+$('#chatIn').addEventListener('blur',()=>{scrollTo(0,0);setTimeout(resize,300);});
 
 /* ===== テストモード：自分ひとりの部屋とCPU ===== */
 function soloRoom(){
@@ -956,7 +967,7 @@ setInterval(()=>{
 },2500);
 
 /* ===== ループ ===== */
-if(TEST||DEBUG)window.__dbg=()=>({w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
+if(TEST||DEBUG)window.__dbg=()=>({cam,ph:G&&G.ph,w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
 let acc=0,lt=performance.now();
 function frame(t){
   const dt=Math.min(100,t-lt); lt=t;
