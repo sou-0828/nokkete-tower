@@ -419,7 +419,7 @@ function doStock(){
   if(!G||G.ph!=='aim')return;
   if(!G.st)G.st=G.s.map(()=>-1);
   const c=G.cur, cur=G.h[0];
-  if(G.st[c]<0){G.st[c]=cur;G.h[0]=rk();} // 空なら：いまのピースをしまって、ランダムなピースが出てくる
+  if(G.st[c]<0){G.st[c]=cur;let k=rk();if(KINDS.length>1)while(k===cur)k=rk();G.h[0]=k;} // 空なら：いまのピースをしまって、いまのとは違うピースが出てくる
   else{G.h[0]=G.st[c];G.st[c]=cur;}       // あるなら：いまのピースと入れかえ
   G.h[2]=0;
 }
