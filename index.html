@@ -41,7 +41,7 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .rl{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px}
 .rl>span{width:4.5em;flex:none}
 .seg{display:flex;gap:4px;flex:1}
-.seg button{flex:1;min-height:40px;padding:0 4px;font-size:13px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:10px}
+.seg button{flex:1;min-height:40px;padding:0 2px;font-size:13px;white-space:nowrap;letter-spacing:-.04em;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:10px}
 .seg button.sel{background:var(--y)}
 #stat{font-weight:800;font-size:13px;margin:0;text-align:center;color:#5a4060}
 #next{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:74px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:4px;text-align:center;font-size:12px;font-weight:800;display:none;pointer-events:none}
@@ -133,14 +133,13 @@ body.online .lsocial{display:flex}
 
 <section id="lobby" class="scr">
   <div class="panel">
-    <div class="codebox" id="codebox"><b>待機中</b><span class="note">リンクを開いて「参加する」を押した人が、ここに集まります</span></div>
+    <div class="codebox" id="codebox"><b>待機中</b></div>
     <div class="modes"><button data-m="ffa">1:1:1:1<br>バトル</button><button data-m="team">2:2<br>チーム戦</button></div>
-    <p class="note" id="mdesc"></p>
     <div class="rules">
       <div class="rl"><span>持ち時間</span><div class="seg" data-r="t"><button data-v="15">15秒</button><button data-v="25">25秒</button><button data-v="40">40秒</button><button data-v="0">なし</button></div></div>
       <div class="rl"><span>ピース</span><div class="seg" data-r="sz"><button data-v="0.8">小さめ</button><button data-v="1">ふつう</button><button data-v="1.25">大きめ</button></div></div>
       <div class="rl" id="tmRow"><span>チーム</span><div class="seg" data-r="tm"><button data-v="r">ランダム</button><button data-v="s">自分で選ぶ</button></div></div>
-      <div class="rl"><span>台の幅</span><div class="seg" data-r="pw"><button data-v="220">せまい</button><button data-v="280">ふつう</button><button data-v="340">ひろい</button></div></div>
+      <div class="rl"><span>台の幅</span><div class="seg" data-r="pw"><button data-v="220">せまい</button><button data-v="280">ふつう</button><button data-v="340">ひろい</button><button data-v="r">ランダム</button></div></div>
     </div>
     <ol id="seats"></ol>
     <p class="note" id="lmsg"></p>
@@ -152,7 +151,7 @@ body.online .lsocial{display:flex}
 
 <div id="next">つぎ<canvas id="nxc" width="124" height="124"></canvas></div>
 <div id="hud"><div id="chips"></div><div id="turn"></div><div id="info"></div></div>
-<div id="keys">← → で移動　Z / X で回転（長押しで回し続ける）　スペースで落とす　（ドラッグでも動かせます）</div>
+<div id="keys">←→ 移動　Z/X 回転　スペース 落とす</div>
 <div id="ctrl">
   <button id="bRotL" aria-label="左に回す（長押しで回し続ける）">↺</button>
   <button id="bDrop" class="pink">落とす</button>
@@ -380,9 +379,9 @@ const TEST=location.search.includes('test');           // テスト用リンク�
 const CPUN={cpu1:'CPUいち',cpu2:'CPUに',cpu3:'CPUさん'};
 const isCpu=id=>typeof id==='string'&&id.startsWith('cpu');
 // ルール（ホストが決める）。前回の設定を覚えておく
-let RL={t:25,sz:1,pw:280,tm:'r'};
-try{const r=JSON.parse(localStorage.getItem('nt-rules')||'null');if(r&&[15,25,40,0].includes(r.t)&&[.8,1,1.25].includes(r.sz)&&[220,280,340].includes(r.pw))RL={...r,tm:r.tm==='s'?'s':'r'};}catch(e){}
-const saveRL=()=>{try{localStorage.setItem('nt-rules',JSON.stringify(RL));}catch(e){}};
+let RL={t:25,sz:1,pw:'r',tm:'r'};
+try{const r=JSON.parse(localStorage.getItem('nt-rules2')||'null');if(r&&[15,25,40,0].includes(r.t)&&[.8,1,1.25].includes(r.sz)&&[220,280,340,'r'].includes(r.pw))RL={...r,tm:r.tm==='s'?'s':'r'};}catch(e){}
+const saveRL=()=>{try{localStorage.setItem('nt-rules2',JSON.stringify(RL));}catch(e){}};
 
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function startGame(mode,seats,picked){
@@ -391,9 +390,10 @@ function startGame(mode,seats,picked){
     seats=[A[0],B[0],A[1],B[1]];
   } else seats=shuffle(seats);                 // 順番とチームはランダム
   seats=seats.map(q=>[q[0],q[1]]);
-  PL.w=RL.pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0};
+  const pw=RL.pw==='r'?200+Math.round(Math.random()*16)*10:RL.pw; // ランダムなら毎試合 200〜360
+  PL.w=pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0};
   G={m:mode,ph:'aim',s:seats,al:seats.map(()=>1),cur:0,tn:lastTn+1,h:[rk(),200,0],nx:rk(),p:[],w:'',ws:'',
-     r:{...RL},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
+     r:{...RL,pw},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
   inp={x:200,a:0,d:0}; showOver(false);
 }
 function doDrop(){
@@ -462,7 +462,7 @@ function demoStep(fell){
 
 /* ===== 描画 ===== */
 const cv=$('#cv'), cx=cv.getContext('2d');
-let cam=null, dpr=1;
+let cam=null, zs=null, dpr=1;
 const stars=Array.from({length:70},()=>[Math.random(),Math.random()*.7,Math.random()*1.5+.5]);
 function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;}
 addEventListener('resize',resize); resize();
@@ -473,7 +473,7 @@ function draw(){
     KINDS.forEach((K,k)=>{cx.setTransform(1.4*dpr,0,0,1.4*dpr,(90+(k%4)*190)*dpr,(110+Math.floor(k/4)*190)*dpr);piece(k,0,0,0);});
     return;
   }
-  const W=cv.width,H=cv.height, sc=viewScale(), vh=H/sc, vw=W/sc;
+  const W=cv.width,H=cv.height, sc0=viewScale();
   let p=G?G.p:P;
   if(role==='client'&&G){
     const old=new Map(dispP.map(q=>[q[4],q]));
@@ -484,7 +484,11 @@ function draw(){
   if(G&&G.ph==='aim'){const k=G.h[0],m=myTurn();hold=[k,m?inp.x:G.h[1],holdY(G.p,k),(m?inp.a:G.h[2])];}
   const top=hold?hold[2]-shape(hold[0],sz()).r:towerTop(p)-120;
   const ingame=document.body.classList.contains('ingame');
-  const tgt=ingame?Math.min(PL.y+150-vh,top-vh*.2):Math.min(PL.y-vh*.66,top-vh*.32);
+  // 高く積むほどカメラを引いて、台とてっぺんが両方見えるように（最大で 0.4 倍まで）
+  const tz=ingame?Math.max(sc0*.4,Math.min(sc0,H*.68/(PL.y+150-top))):sc0;
+  zs=zs===null?tz:zs+(tz-zs)*.06;
+  const sc=zs, vh=H/sc, vw=W/sc;
+  const tgt=ingame?Math.min(PL.y+150-vh,top-vh*.32):Math.min(PL.y-vh*.66,top-vh*.32);
   cam=cam===null?tgt:cam+(tgt-cam)*.08;
 
   // 空：高く積むほど夜になる
@@ -604,16 +608,14 @@ function renderLobby(){
   if(role==='client'){const hp=hostPeer(); const lob=hp&&hp.presence.lob; if(lob){mode=lob.m;list=lob.o||[];if(lob.r&&typeof lob.r==='object')rules=lob.r;}}
   else if(role==='host')list=lobList();
   $('#codebox').style.display=isLocal?'none':'';
-  if(TEST)$('#codebox').innerHTML='<b>テストモード</b><span class="note">CPU 3人と対戦します。CPUもスタンプやチャットを送ってきます</span>';
+  if(TEST)$('#codebox').innerHTML='<b>テストモード</b>';
   document.querySelectorAll('.modes button').forEach(b=>{b.classList.toggle('sel',b.dataset.m===mode);b.disabled=!isHost;});
-  $('#mdesc').textContent=MDESC[mode];
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{b.classList.toggle('sel',b.dataset.v===String(rules[g.dataset.r]));b.disabled=!isHost;}));
   const pick=mode==='team'&&rules.tm==='s';
   $('#tmRow').style.display=mode==='team'?'':'none';
-  $('#mdesc').textContent=MDESC[mode]+(mode==='team'?(pick?'。チームは自分で選ぶ（チーム内の順番はランダム）':'。チームと順番はスタート時にランダム'):'。順番はスタート時にランダム');
   const tname=t=>t===0?'あか':t===1?'あお':'未選択';
   const lbl=(i,t,mine)=>i>=4?'<small>観戦</small>':!pick?'':mine?`<span class="tsel"><button data-tm="0" class="a${t===0?' sel':''}">あか</button><button data-tm="1" class="b${t===1?' sel':''}">あお</button></span>`:`<small>${tname(t)}</small>`;
-  const dot=(i,t)=>`<i style="background:${i>=4?'#ccc':pick?(t===0?COL[0]:t===1?COL[1]:'#ccc'):COL[i]}"></i>`;
+  const dot=(i,t)=>`<i style="background:${i>=4?'#ccc':pick?(t===0?COL[0]:t===1?COL[1]:'#ccc'):mode==='team'?'#ccc':COL[i]}"></i>`;
   if(isLocal){
     const ae=document.activeElement, fi=ae&&ae.dataset?ae.dataset.i:null;
     $('#seats').innerHTML=localSeats.map((n,i)=>`<li>${dot(i,localTeams[i])}<input data-i="${i}" maxlength="8" placeholder="プレイヤー${i+1}（空なら不参加）" value="${esc(n)}">${pick?lbl(i,localTeams[i],true).replace(/data-tm=/g,`data-li="${i}" data-tm=`):''}</li>`).join('');
@@ -696,7 +698,7 @@ for(const [id,d] of [['#bRotL',-1],['#bRotR',1]]){
 $('#bDrop').onclick=dropBtn;
 let drag=null;
 cv.addEventListener('pointerdown',e=>{if(!myTurn())return;drag={x:e.clientX,v:inp.x};cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{if(!drag||!myTurn())return;const sc=viewScale()/dpr;inp.x=clampX(drag.v+(e.clientX-drag.x)/sc);});
+cv.addEventListener('pointermove',e=>{if(!drag||!myTurn())return;const sc=(zs||viewScale())/dpr;inp.x=clampX(drag.v+(e.clientX-drag.x)/sc);});
 cv.addEventListener('pointerup',()=>drag=null);
 cv.addEventListener('pointercancel',()=>drag=null);
 const keys={};
@@ -731,7 +733,7 @@ $('#seats').addEventListener('click',e=>{
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{lobMode=b.dataset.m;lobKey='';renderLobby();});
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{
   const v=e.target.dataset&&e.target.dataset.v; if(v===undefined||(role!=='host'&&role!=='local'))return;
-  RL={...RL,[g.dataset.r]:g.dataset.r==='tm'?v:+v}; saveRL(); lobKey=''; renderLobby();
+  RL={...RL,[g.dataset.r]:g.dataset.r==='tm'||v==='r'?v:+v}; saveRL(); lobKey=''; renderLobby();
 }));
 
 // リンクを開いた人は全員同じ部屋へ。最初に来た人がホストになる
@@ -739,7 +741,7 @@ let joining=false;
 async function autoJoin(tries=0){
   if(joining&&tries===0)return; joining=true;
   myName=getName(); code='lobby'; $('#bJoin').disabled=true;
-  if(tries===0)toast('つないでいます…');
+  if(tries===0&&!TEST)toast('つないでいます…');
   try{
     rm=TEST?soloRoom():await room.join(code,true);
     role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
@@ -954,6 +956,7 @@ setInterval(()=>{
 },2500);
 
 /* ===== ループ ===== */
+if(TEST||DEBUG)window.__dbg=()=>({w:PL.w,pw:G&&G.r&&G.r.pw,z:zs&&zs/viewScale(),h:G?Math.round(PL.y-PL.h/2-towerTop(G.p)):0}); // 確認用
 let acc=0,lt=performance.now();
 function frame(t){
   const dt=Math.min(100,t-lt); lt=t;
