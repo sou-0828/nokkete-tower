@@ -66,6 +66,13 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .tib{min-height:0;padding:6px 10px;display:grid;text-align:left;gap:1px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:12px;font-size:14px}
 .tib small{font-size:11px;font-weight:700;color:#6a5070}
 .tib.sel{background:var(--y)}
+.tcats{display:flex;flex-wrap:wrap;gap:5px}
+.tcat{min-height:32px;padding:0 9px;font-size:12px;border-width:2px;border-radius:16px;box-shadow:0 2px 0 var(--ink);background:#fff;display:inline-flex;align-items:center;gap:4px}
+.tcat small{font-size:10px;color:#8a7a70}
+.tcat.on{background:var(--ink);color:#fff}.tcat.on small{color:#e8dcc8}
+.tcat.done:not(.on){background:#e6f7ee}
+.tfoot{display:flex;align-items:center;gap:8px}
+.tfoot .note{font-size:11px;margin:0}
 .tsub{font-size:12px;font-weight:800;color:#6a5070;margin:2px 0 -4px}
 .tchips{display:flex;flex-wrap:wrap;gap:6px}
 .tchip{min-height:34px;padding:0 12px;font-size:13px;border-width:2px;border-radius:17px;box-shadow:0 2px 0 var(--ink);background:#fff}
@@ -1474,7 +1481,7 @@ function recordProf(){ // 試合が終わったとき
 }
 
 // ---- 画面：称号・アイコン ----
-const tgOpen=new Set();
+const tgOpen=new Set(); let tCat='';
 const TPROG={}; TITLES.forEach(t=>{const m=t.c&&String(t.c).match(/s\.(\w+)>=(\d+)/);if(m)TPROG[t.id]=[m[1],+m[2]];}); // 条件の数字（あといくつ）
 function tProg(t){ // [今, 目標, 単位]（数えられない称号は null）
   if(t.id==='m7'){const n=['m1','m2','m3','m4','m5','m6'].filter(i=>PF.tt.includes(i)).length;return [n,6];}
@@ -1496,17 +1503,15 @@ function profUI(){
   const row=t=>{const ok=PF.tt.includes(t.id),pr=ok?null:tProg(t);
     const bar=ok?'<i class="bar"><i style="width:100%"></i></i><small>✓</small>':pr?`<i class="bar"><i style="width:${Math.round(pr[0]/pr[1]*100)}%"></i></i><small>${pr[0]}/${pr[1]}${pr[2]||''}</small>`:'<i class="bar none"></i><small>1回</small>';
     return `<button class="trow${ok?' ok':''}${PF.ti===t.id?' sel':''}" data-ti="${t.id}"><b>${esc(t.n)}</b>${bar}</button>`;};
-  h+='<div class="tsub">取った称号（押すとつけられる）</div><div class="tchips">'+`<button class="tchip${PF.ti?'':' sel'}" data-ti="">なし</button>`+own.map(t=>`<button class="tchip${PF.ti===t.id?' sel':''}" data-ti="${t.id}">${esc(t.n)}</button>`).join('')+'</div>';
-  const near=TITLES.filter(t=>!PF.tt.includes(t.id)&&tProg(t)).map(t=>{const p=tProg(t);return [t,p[0]/p[1]];}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
-  if(near.length)h+='<div class="tsub">もうすぐ取れる</div><div class="trows">'+near.map(row).join('')+'</div>';
-  h+=`<details class="tall" data-g="all"${tgOpen.has('all')?' open':''}><summary>全部の称号を見る</summary><div class="trows">`;
-  let g2='';for(const t of TITLES){if(t.g!==g2){g2=t.g;h+=`<div class="tig">${esc(g2)}</div>`;}h+=row(t);}
-  h+='</div></details><p class="note tnote">押すと条件が出ます</p>';
+  const groups=[...new Set(TITLES.map(t=>t.g))]; if(!groups.includes(tCat))tCat=groups[0];
+  h+='<div class="tcats">'+groups.map(g=>{const l=TITLES.filter(t=>t.g===g),n=l.filter(t=>PF.tt.includes(t.id)).length;return `<button class="tcat${g===tCat?' on':''}${n===l.length?' done':''}" data-cat="${esc(g)}">${esc(g)}<small>${n}/${l.length}</small></button>`;}).join('')+'</div>';
+  h+='<div class="trows">'+TITLES.filter(t=>t.g===tCat).map(row).join('')+'</div>';
+  h+=`<div class="tfoot"><button class="tchip${PF.ti?'':' sel'}" data-ti="">称号をはずす</button><span class="note">押すと条件が出ます。取った称号は押すとつけられます</span></div>`;
   $('#pfTitles').innerHTML=h;
 }
 $('#pfIcons').addEventListener('click',e=>{const b=e.target.closest('button[data-ic]');if(!b||b.disabled)return;PF.ic=b.dataset.ic;saveProf();profUI();});
 $('#pfTitles').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g!==undefined){if(d.open)tgOpen.add(d.dataset.g);else tgOpen.delete(d.dataset.g);}},true);
-$('#pfTitles').addEventListener('click',e=>{const b=e.target.closest('button[data-ti]');if(!b)return;const id=b.dataset.ti;
+$('#pfTitles').addEventListener('click',e=>{const c=e.target.closest('button[data-cat]');if(c){tCat=c.dataset.cat;profUI();return;}const b=e.target.closest('button[data-ti]');if(!b)return;const id=b.dataset.ti;
   if(id&&!PF.tt.includes(id)){toast(TT[id].n+'：'+TT[id].d);return;}
   PF.ti=id;saveProf();profUI();if(id)toast('『'+TT[id].n+'』'+TT[id].d);});
 $('#idBtn').onclick=()=>{screen('acct');$('#pfIn').value='';swArm=0;$('#pfSw').textContent='このIDにする';$('#pfMsg').textContent='';profUI();};
