@@ -1450,7 +1450,7 @@ function profUI(){
   if(!$('#prof').classList.contains('on'))return;
   $('#pfMe').innerHTML=avHTML(myIc(),'big')+`<div><b>${nmHTML(nm.value.trim()||PF.n||'なまえ未設定',myIc())}</b><small>${tl?'『'+esc(tl)+'』':'称号なし'}</small></div>`;
   $('#pfIcons').innerHTML=ICONS.map(i=>{const ok=icUnlocked(i,PF.tt);const by=i.r?'ガチャ'+RSTAR[i.r]:(i.u||[]).map(t=>TT[t].n).join(' か ');
-    return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<span class="lkav">'+avHTML(i.id)+'<b>🔒</b></span>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
+    return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<span class="lkav">'+avHTML(i.id)+'</span>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
   let h='', g='';
   $('#pfCount').textContent=PF.tt.filter(t=>TT[t]).length+' / '+TITLES.length;
   h+=`<button class="tib${PF.ti?'':' sel'}" data-ti="">称号なし</button>`;
@@ -1520,7 +1520,7 @@ $('#gPull10').onclick=()=>doPull(10);
 let exArm='', exT=0;
 function collUI(){
   if(!PF)return; $('#cSh').textContent='💎 かけら '+shards()+'個';
-  const lock=g=>`<button class="ci lk r${g.r}" data-k="${g.k}"><i class="lkimg">${g.t==='i'?'<span class="lkav">'+avHTML(g.id)+'<b>🔒</b></span>':g.t==='s'&&SIMG[g.id]&&!SID[g.id][2].toString().startsWith('e:')?`<img src="${SIMG[g.id]}" alt="">`:'？'}</i><small>${RSTAR[g.r]} かけら${GCOST[g.r]}</small></button>`;
+  const lock=g=>`<button class="ci lk r${g.r}" data-k="${g.k}"><i class="lkimg">${g.t==='i'?'<span class="lkav">'+avHTML(g.id)+'</span>':g.t==='s'&&SIMG[g.id]&&!SID[g.id][2].toString().startsWith('e:')?`<img src="${SIMG[g.id]}" alt="">`:'？'}</i><small>${RSTAR[g.r]} かけら${GCOST[g.r]}</small></button>`;
   const ss=STAMPS.map(x=>{const g=GI['s:'+x[0]];if(!g||owns(g.k)||!x[1])return `<button class="ci" data-k="" disabled><img src="${SIMG[x[0]]}" alt=""><small>${esc(x[3])||'　'}</small></button>`;return lock(g);});
   $('#cSc').textContent=STAMPS.filter(x=>hasStamp(x[0])).length+' / '+STAMPS.length;
   $('#cStamps').innerHTML=ss.join('');
