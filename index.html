@@ -83,6 +83,7 @@ body.ingame #hud,body.ingame #ctrl{display:flex}
   text-shadow:-1.5px -1.5px 0 #2a1830,1.5px -1.5px 0 #2a1830,-1.5px 1.5px 0 #2a1830,1.5px 1.5px 0 #2a1830;will-change:transform}
 #social{position:fixed;right:8px;top:46%;display:none;flex-direction:column;gap:8px;z-index:6}
 body.ingame.online #social{display:flex}
+body.result #social{display:none!important}
 #social button,.sbtn{min-height:44px;min-width:44px;padding:0 10px;font-size:13px;border-radius:12px;box-shadow:0 3px 0 var(--ink);border-width:2.5px;background:#fff}
 #social button.off{background:#ccc;text-decoration:line-through}
 .lsocial{display:none;gap:6px}
@@ -90,6 +91,8 @@ body.online .lsocial{display:flex}
 .lsocial button{flex:1}
 #spick{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,calc(100% - 16px));background:var(--cream);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:8px;display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;z-index:8}
 #spick.on{display:grid}
+#sback{position:fixed;inset:0;z-index:7;display:none;background:transparent}
+#sback.on{display:block}
 #spick button{min-height:0;height:auto;padding:4px 2px;border-radius:12px;border-width:2px;box-shadow:0 2px 0 var(--ink);background:#fff;font-size:11px;line-height:1.2;display:grid;justify-items:center;gap:2px}
 #spick img{width:46px;height:46px;object-fit:contain}
 #chat{position:fixed;left:8px;right:8px;bottom:92px;display:none;gap:6px;z-index:8;max-width:480px;margin:0 auto}
@@ -150,11 +153,12 @@ body.online .lsocial{display:flex}
   <button id="bDrop" class="pink">落とす</button>
   <button id="bRotR" aria-label="右に回す（長押しで回し続ける）">↻</button>
 </div>
-<div id="over"><div class="panel"><div class="note">けっか</div><div id="win"></div><p class="note" id="wsub"></p><button id="bAgain" class="pink">もう一回</button><button id="bBack" class="ghost">ロビーへ</button><div class="lsocial"><button class="sbtn" id="oStamp">スタンプ</button><button class="sbtn" id="oChat">チャット</button></div></div></div>
+<div id="over"><div class="panel"><div class="note">けっか</div><div id="win"></div><p class="note" id="wsub"></p><button id="bAgain" class="pink">もう一回</button><button id="bBack" class="ghost">ロビーへ</button><div class="lsocial"><button class="sbtn" id="oStamp">スタンプ</button><button class="sbtn" id="oChat">チャット</button><button class="sbtn" id="oDan">弾幕</button></div></div></div>
 <div id="toast"></div>
 <div id="dan" aria-hidden="true"></div>
 <div id="sbox" aria-live="polite"></div>
 <div id="social"><button id="gStamp">スタンプ</button><button id="gChat">チャット</button><button id="gDan">弾幕</button></div>
+<div id="sback"></div>
 <div id="spick" role="dialog" aria-label="スタンプ"></div>
 <form id="chat"><input id="chatIn" maxlength="20" placeholder="20文字まで" autocomplete="off" enterkeyhint="send"><button type="submit">送る</button><button type="button" id="chatX" class="ghost" aria-label="閉じる">×</button></form>
 
@@ -371,6 +375,7 @@ try{const r=JSON.parse(localStorage.getItem('nt-rules')||'null');if(r&&[15,25,40
 const saveRL=()=>{try{localStorage.setItem('nt-rules',JSON.stringify(RL));}catch(e){}};
 
 function startGame(mode,seats){
+  seats=seats.slice(); for(let i=seats.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]];} // 順番とチームはランダム
   PL.w=RL.pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0};
   G={m:mode,ph:'aim',s:seats,al:seats.map(()=>1),cur:0,tn:lastTn+1,h:[rk(),200,0],nx:rk(),p:[],w:'',ws:'',
      r:{...RL},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
@@ -552,7 +557,7 @@ function hud(){
   if(G.ph==='over'&&!$('#over').classList.contains('on'))setTimeout(()=>{if(G&&G.ph==='over')showOver(true);},1200);
 }
 function showOver(on){
-  const o=$('#over'); o.classList.toggle('on',on); if(!on||!G)return;
+  const o=$('#over'); o.classList.toggle('on',on); document.body.classList.toggle('result',on); if(!on||!G)return;
   $('#win').textContent=G.w; if(stampImg(0)){const i=new Image();i.src=stampImg(0);i.alt='';i.style.cssText='height:110px;display:block;margin:0 auto';$('#win').prepend(i);} $('#wsub').textContent=G.ws+'　（今回の高さ '+(G.mh||0)+'cm）';
   const mt=role==='local'?'':statText(myName); if(mt)$('#wsub').textContent+='\nあなたの戦績：'+mt;
   const ctl=role==='local'||role==='host';
@@ -564,7 +569,7 @@ let toastT=0;
 function toast(m,img){const t=$('#toast');t.textContent=m;if(img){const i=new Image();i.src=img;i.alt='';t.prepend(i);}t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600);}
 
 /* ===== ロビー ===== */
-const MDESC={ffa:'みんなで1つのタワーに順番に置く。落とした人から脱落、最後まで残った人の勝ち（2〜4人）',team:'あか→あお→あか→あおの順に同じタワーへ置く。落としたチームの負け（4人）'};
+const MDESC={ffa:'みんなで1つのタワーに順番に置く。落とした人から脱落、最後まで残った人の勝ち（2〜4人）。順番はスタート時にランダム',team:'2人ずつのチームに分かれて、あか→あお→あか→あおの順に同じタワーへ置く。落としたチームの負け（4人）。チームと順番はスタート時にランダム'};
 let localSeats=['','','',''];
 function renderLobby(){
   const isLocal=role==='local', isHost=role==='host'||isLocal;
@@ -577,14 +582,14 @@ function renderLobby(){
   document.querySelectorAll('.modes button').forEach(b=>{b.classList.toggle('sel',b.dataset.m===mode);b.disabled=!isHost;});
   $('#mdesc').textContent=MDESC[mode];
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{b.classList.toggle('sel',b.dataset.v===String(rules[g.dataset.r]));b.disabled=!isHost;}));
-  const lbl=i=>i>=4?'<small>観戦</small>':mode==='team'?`<small>${i%2?'あお':'あか'}</small>`:'';
-  const dot=i=>`<i style="background:${i>=4?'#ccc':mode==='team'?COL[i%2]:COL[i]}"></i>`;
+  const lbl=i=>i>=4?'<small>観戦</small>':'';
+  const dot=i=>`<i style="background:${i>=4?'#ccc':COL[i]}"></i>`;
   if(isLocal){
     const ae=document.activeElement, fi=ae&&ae.dataset?ae.dataset.i:null;
     $('#seats').innerHTML=localSeats.map((n,i)=>`<li>${dot(i)}<input data-i="${i}" maxlength="8" placeholder="プレイヤー${i+1}（空なら不参加）" value="${esc(n)}">${lbl(i)}</li>`).join('');
     if(fi!==null){const e=$(`#seats input[data-i="${fi}"]`);if(e){e.focus();const l=e.value.length;e.setSelectionRange(l,l);}}
   } else {
-    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i)}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}</span>${lbl(i)}${role==='host'&&i>0?`<button data-up="${i}" aria-label="上へ">↑</button>`:''}</li>`).join('')||'<li>だれもいません</li>';
+    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i)}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}</span>${lbl(i)}</li>`).join('')||'<li>だれもいません</li>';
   }
   const n=isLocal?localSeats.filter(s=>s.trim()).length:Math.min(4,list.length);
   const ok=mode==='team'?n===4:n>=2;
@@ -676,10 +681,6 @@ $('#bLocal').onclick=()=>{
   G=null; screen('lobby'); renderLobby();
 };
 $('#seats').addEventListener('input',e=>{if(e.target.dataset.i!==undefined){localSeats[+e.target.dataset.i]=e.target.value.slice(0,8);renderLobby();}});
-$('#seats').addEventListener('click',e=>{
-  const u=e.target.dataset&&e.target.dataset.up; if(u===undefined||role!=='host')return;
-  const i=+u; [ord[i-1],ord[i]]=[ord[i],ord[i-1]]; lobKey='';
-});
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{lobMode=b.dataset.m;lobKey='';renderLobby();});
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{
   const v=e.target.dataset&&e.target.dataset.v; if(v===undefined||(role!=='host'&&role!=='local'))return;
@@ -732,7 +733,7 @@ function rejoin(msg){
   setTimeout(()=>autoJoin(),400+Math.random()*1600);
 }
 function leave(msg){
-  closeChat(); $('#spick').classList.remove('on');
+  closeChat(); closeStamp();
   if(rm){rm.leave().catch(()=>{});rm=null;}
   role='demo'; G=null; code=''; showOver(false); PL.w=240; world(); D.reset=0; screen('home'); if(msg)toast(msg);
 }
@@ -822,24 +823,28 @@ function danmaku(text,mine){
 }
 function sendStamp(i){
   if(!rm||chatLocked()||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
-  rm.emit('stamp',{s:i}); $('#spick').classList.remove('on');
+  rm.emit('stamp',{s:i}); closeStamp();
 }
 const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はチャットもスタンプもなし
-function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');$('#chatIn').focus();}
-function closeChat(){$('#chat').classList.remove('on');$('#chatIn').blur();}
-function toggleStamp(){if(!rm||chatLocked())return;closeChat();$('#spick').classList.toggle('on');}
+// スタンプ一覧・チャット欄の外側をタップしたら閉じる（下のボタンは反応しない）
+const back=()=>$('#sback').classList.toggle('on',$('#spick').classList.contains('on')||$('#chat').classList.contains('on'));
+function closeStamp(){$('#spick').classList.remove('on');back();}
+function openChat(){if(!rm||chatLocked())return;$('#spick').classList.remove('on');$('#chat').classList.add('on');back();$('#chatIn').focus();}
+function closeChat(){$('#chat').classList.remove('on');$('#chatIn').blur();back();}
+function toggleStamp(){if(!rm||chatLocked())return;closeChat();$('#spick').classList.toggle('on');back();}
+$('#sback').addEventListener('pointerdown',e=>{e.preventDefault();closeStamp();closeChat();});
 function toggleDan(){danOff=!danOff;try{localStorage.setItem('nt-dan',danOff?'off':'on');}catch(e){}if(danOff)$('#dan').innerHTML='';socialUI();toast(danOff?'弾幕オフ':'弾幕オン');}
 function socialUI(){
-  ['#gDan','#lDan'].forEach(s=>{$(s).classList.toggle('off',danOff);$(s).textContent=danOff?'弾幕オフ':'弾幕';});
+  ['#gDan','#lDan','#oDan'].forEach(s=>{$(s).classList.toggle('off',danOff);$(s).textContent=danOff?'弾幕オフ':'弾幕';});
   const lk=chatLocked(); ['#gChat','#lChat','#oChat','#gStamp','#lStamp','#oStamp'].forEach(s=>{$(s).disabled=lk;});
-  if(lk&&$('#spick').classList.contains('on'))$('#spick').classList.remove('on');
+  if(lk&&$('#spick').classList.contains('on'))closeStamp();
   if(lk&&$('#chat').classList.contains('on'))closeChat();
   document.body.classList.toggle('online',!!rm&&role!=='local');
 }
 $('#spick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendStamp(+b.dataset.s);});
 ['#gStamp','#lStamp','#oStamp'].forEach(s=>$(s).onclick=toggleStamp);
 ['#gChat','#lChat','#oChat'].forEach(s=>$(s).onclick=openChat);
-['#gDan','#lDan'].forEach(s=>$(s).onclick=toggleDan);
+['#gDan','#lDan','#oDan'].forEach(s=>$(s).onclick=toggleDan);
 $('#chatX').onclick=closeChat;
 $('#chat').addEventListener('submit',e=>{
   e.preventDefault(); const t=$('#chatIn').value.trim().slice(0,20);
