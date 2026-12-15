@@ -58,13 +58,32 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .icb .av{width:40px;height:40px;font-size:22px}
 .icb small{font-size:9px;line-height:1.15;font-weight:700}
 .icb.sel{background:var(--y)}
-.icb:disabled{opacity:.55}
+.icb:disabled{opacity:1;background:#f1ebe2;border-color:#a99}
+.icb:disabled small{color:#8a7a70}
 .av.lock{background:#ddd;border-color:#999}
 .pftitles{display:grid;gap:5px}
 .tig{font-size:12px;font-weight:800;color:#8a7090;margin-top:4px}
 .tib{min-height:0;padding:6px 10px;display:grid;text-align:left;gap:1px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:12px;font-size:14px}
 .tib small{font-size:11px;font-weight:700;color:#6a5070}
 .tib.sel{background:var(--y)}
+.tib b em{font-style:normal;font-size:11px;color:#8a7a70;margin-left:6px}
+.tg{background:#fff;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--ink)}
+.tg summary{list-style:none;display:grid;grid-template-columns:4.6em 1fr auto;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;min-height:40px}
+.tg summary::-webkit-details-marker{display:none}
+.tgn{font-weight:800;font-size:12px;color:#6a5070}
+.tgx{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 7px;column-gap:6px;align-items:center;min-width:0}
+.tgx b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgx small{grid-row:1;grid-column:2;font-size:11px;font-weight:800;color:#8a7a70}
+.tgx .bar{grid-column:1/3;height:7px;border-radius:4px;background:#eadfcf;overflow:hidden;display:block}
+.tgx .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb84d,#ff7a59);border-radius:4px}
+.tgx .bar.none{background:repeating-linear-gradient(90deg,#eadfcf 0 6px,transparent 6px 10px)}
+.tgc{font-weight:800;font-size:12px;color:#6a5070}
+.tgc::after{content:' ▾'}
+.tg[open] .tgc::after{content:' ▴'}
+.tgl{display:grid;gap:6px;padding:0 8px 8px}
+.lkav{position:relative;display:inline-grid;place-items:center}
+.lkav .av{opacity:.38;filter:grayscale(.4)}
+.lkav b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-style:normal;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .tib:disabled{opacity:.55}
 .sti{font-size:11px;color:#6a5070;margin-left:4px}
 .wti{display:flex;justify-content:center;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#6a5070;margin-top:4px}
@@ -263,6 +282,7 @@ body.online .lsocial{display:flex}
     <div class="pfhead"><b>コレクション</b><span id="cSh"></span></div>
     <p class="note">まだないものは、かけらで交換できます（ふつう5・レア10・激レア20）。2回押すと交換</p>
     <h2 class="pfh">スタンプ <small id="cSc"></small></h2><div id="cStamps" class="cgrid"></div>
+    <h2 class="pfh">アイコン</h2><div id="cIcons" class="cgrid"></div>
     <h2 class="pfh">フレーム</h2><div id="cFrames" class="cgrid"></div>
     <h2 class="pfh">名前の色</h2><div id="cCols" class="cgrid"></div>
   </div>
@@ -1261,6 +1281,10 @@ const ICONS=[
  {id:'k2',k:2,u:['w1']},{id:'k3',k:3,u:['p30']},{id:'k4',k:4,u:['s3']},{id:'k5',k:5,u:['h2']},{id:'k6',k:6,u:['h3']},
  {id:'k7',k:7,u:['w10']},{id:'k8',k:8,u:['n100']},{id:'k9',k:9,u:['k5']},{id:'k10',k:10,u:['f1','f2','f3']},
  {id:'k11',k:11,u:['m4']},{id:'k12',k:12,u:['m3']},{id:'k13',k:13,u:['m1']},{id:'k14',k:14,u:['m2']},{id:'k15',k:15,u:['m7']},
+ // ガチャで出るアイコン（r=レア度、img=スタンプ用の画像、hd=顔の位置[横,縦,半径]、sp=特別版の飾り）
+ {id:'g1',r:1,n:'魚',img:'fish',hd:[.46,.17,.17]},{id:'g2',r:1,n:'仕事猫',img:'neko',hd:[.5,.25,.21]},
+ {id:'g3',r:1,n:'木の人',img:'wood',hd:[.5,.16,.15]},{id:'g4',r:1,n:'オウム',img:'parrot',hd:[.5,.55,.47]},
+ {id:'g5',r:2,n:'藤居（金）',k:10,sp:'gold'},{id:'g6',r:3,n:'升谷（にじ）',k:3,sp:'rainbow'},
 ];
 const IC=Object.fromEntries(ICONS.map(i=>[i.id,i]));
 const HEAD=[[.528,.499,.343],[.496,.498,.472],[.501,.429,.337],[.51,.4,.34],[.511,.427,.328],[.494,.159,.11],[.579,.202,.11],[.472,.247,.11],[.516,.209,.11],[.462,.211,.11],[.439,.42,.31],[.438,.195,.11],[.511,.135,.11],[.538,.164,.11],[.62,.115,.105],[.596,.173,.11]];
@@ -1270,12 +1294,23 @@ function buildIcons(){ // ピースの顔を丸く切り抜いたアイコン
     const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
     x.beginPath();x.arc(48,48,48,0,7);x.closePath();x.clip();x.fillStyle='#fff3dc';x.fillRect(0,0,96,96);
     x.drawImage(K.img,h[0]*iw-S/2,h[1]*ih-S/2,S,S,0,0,96,96);ICIMG[k]=c.toDataURL('image/png');});
+  for(const i of ICONS.filter(i=>i.r)){ // ガチャのアイコン
+    const draw=(img,h)=>{const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,S=h[2]*Math.max(iw,ih)*2;
+      const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
+      x.beginPath();x.arc(48,48,48,0,7);x.closePath();x.save();x.clip();
+      if(i.sp){const gr=x.createLinearGradient(0,0,96,96);(i.sp==='gold'?['#fff3b0','#ffcf3d','#c08a12']:['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#b06bff']).forEach((c,j,a)=>gr.addColorStop(j/(a.length-1),c));x.fillStyle=gr;}else x.fillStyle='#fff3dc';
+      x.fillRect(0,0,96,96);x.drawImage(img,h[0]*iw-S/2,h[1]*ih-S/2,S,S,i.sp?10:0,i.sp?10:0,i.sp?76:96,i.sp?76:96);x.restore();
+      if(i.sp){x.font='18px sans-serif';x.fillStyle='#fff';x.fillText('✦',8,22);x.fillText('✦',72,86);}
+      ICIMG[i.id]=c.toDataURL('image/png');};
+    if(i.k!==undefined){const K=KINDS[i.k];if(K)draw(K.img,HEAD[i.k]);}
+    else if(SKI[i.img]){const im=new Image();im.onload=()=>{draw(im,i.hd);if(PF)profUI();};im.src=SKI[i.img];}
+  }
 }
-const icUnlocked=(i,tt)=>!i.u||i.u.some(t=>tt.includes(t));
+const icUnlocked=(i,tt)=>i.r?tt.includes('i:'+i.id):!i.u||i.u.some(t=>tt.includes(t));
 function avHTML(icx,cls=''){ // アイコン1つ（知らない番号は出さない）。'アイコン~フレーム~名前の色' の形も読む
   const p=parseIc(icx), i=IC[p.ic]; if(!i)return ''; if(p.fr)cls+=' fr-'+p.fr;
   if(i.e)return `<b class="av ${cls}" style="background:${i.bg}" aria-hidden="true">${i.e}</b>`;
-  return ICIMG[i.k]?`<img class="av ${cls}" src="${ICIMG[i.k]}" alt="">`:'';
+  const src=i.r?ICIMG[i.id]:ICIMG[i.k]; return src?`<img class="av ${cls}" src="${src}" alt="">`:'';
 }
 const tiName=ti=>TT[ti]?TT[ti].n:'';
 
@@ -1287,6 +1322,7 @@ const GI={}; // 'a:id' → {k,t(種類),id,r(レア度),n(名前)}
 STAMPS.forEach(x=>{if(x[1])GI['s:'+x[0]]={k:'s:'+x[0],t:'s',id:x[0],r:x[1],n:x[3]||'（セリフなし）'};});
 FRAMES.forEach(x=>GI['f:'+x[0]]={k:'f:'+x[0],t:'f',id:x[0],r:x[1],n:'フレーム「'+x[2]+'」'});
 NCOLS.forEach(x=>GI['c:'+x[0]]={k:'c:'+x[0],t:'c',id:x[0],r:x[1],n:'名前の色「'+x[2]+'」'});
+ICONS.filter(i=>i.r).forEach(i=>GI['i:'+i.id]={k:'i:'+i.id,t:'i',id:i.id,r:i.r,n:'アイコン「'+i.n+'」'});
 const GPOOL=[[],[],[],[]]; Object.values(GI).forEach(g=>GPOOL[g.r].push(g));
 const RNAME=['','ふつう','レア','激レア'], RSTAR=['','★','★★','★★★'], GCOST=[0,5,10,20]; // かけらで交換するときの数
 const parseIc=x=>{const a=String(x||'').split('~');return {ic:a[0]||'',fr:FR[a[1]]?a[1]:'',nc:NC[a[2]]?a[2]:''};};
@@ -1390,6 +1426,12 @@ function recordProf(){ // 試合が終わったとき
 }
 
 // ---- 画面：称号・アイコン ----
+const tgOpen=new Set();
+const TPROG={}; TITLES.forEach(t=>{const m=t.c&&String(t.c).match(/s\.(\w+)>=(\d+)/);if(m)TPROG[t.id]=[m[1],+m[2]];}); // 条件の数字（あといくつ）
+function tProg(t){ // [今, 目標, 単位]（数えられない称号は null）
+  if(t.id==='m7'){const n=['m1','m2','m3','m4','m5','m6'].filter(i=>PF.tt.includes(i)).length;return [n,6];}
+  const p=TPROG[t.id]; if(!p)return null; return [Math.min(PF.st[p[0]]|0,p[1]),p[1],p[0]==='b'?'cm':''];
+}
 function profUI(){
   if(!PF)return;
   const tl=tiName(PF.ti);
@@ -1398,16 +1440,25 @@ function profUI(){
   $('#pfId').textContent=PF.id; $('#pfSync').textContent=TEST?'テスト用の記録（本番とは別）':syncState;
   if(!$('#prof').classList.contains('on'))return;
   $('#pfMe').innerHTML=avHTML(myIc(),'big')+`<div><b>${nmHTML(nm.value.trim()||PF.n||'なまえ未設定',myIc())}</b><small>${tl?'『'+esc(tl)+'』':'称号なし'}</small></div>`;
-  $('#pfIcons').innerHTML=ICONS.map(i=>{const ok=icUnlocked(i,PF.tt);const by=i.u?i.u.map(t=>TT[t].n).join(' か '):'';
-    return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<b class="av lock">🔒</b>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
+  $('#pfIcons').innerHTML=ICONS.map(i=>{const ok=icUnlocked(i,PF.tt);const by=i.r?'ガチャ'+RSTAR[i.r]:(i.u||[]).map(t=>TT[t].n).join(' か ');
+    return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<span class="lkav">'+avHTML(i.id)+'<b>🔒</b></span>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
   let h='', g='';
   $('#pfCount').textContent=PF.tt.filter(t=>TT[t]).length+' / '+TITLES.length;
   h+=`<button class="tib${PF.ti?'':' sel'}" data-ti="">称号なし</button>`;
-  for(const t of TITLES){if(t.g!==g){g=t.g;h+=`<div class="tig">${esc(g)}</div>`;}
-    const ok=PF.tt.includes(t.id);h+=`<button class="tib${PF.ti===t.id?' sel':''}" data-ti="${t.id}" ${ok?'':'disabled'}><b>${ok?'':'🔒 '}${esc(t.n)}</b><small>${esc(t.d)}</small></button>`;}
+  for(const gn of [...new Set(TITLES.map(t=>t.g))]){
+    const list=TITLES.filter(t=>t.g===gn), own=list.filter(t=>PF.tt.includes(t.id)).length;
+    const nx=list.find(t=>!PF.tt.includes(t.id)&&tProg(t))||list.find(t=>!PF.tt.includes(t.id));
+    let mid;
+    if(!nx)mid='<b>コンプリート！</b><i class="bar"><i style="width:100%"></i></i><small></small>';
+    else{const pr=tProg(nx);mid=`<b>${esc(nx.n)}</b>`+(pr?`<i class="bar"><i style="width:${Math.round(pr[0]/pr[1]*100)}%"></i></i><small>${pr[0]}/${pr[1]}${pr[2]||''}</small>`:'<i class="bar none"></i><small>1回で解放</small>');}
+    h+=`<details class="tg"${tgOpen.has(gn)?' open':''} data-g="${esc(gn)}"><summary><span class="tgn">${esc(gn)}</span><span class="tgx">${mid}</span><span class="tgc">${own}/${list.length}</span></summary><div class="tgl">`;
+    for(const t of list){const ok=PF.tt.includes(t.id),pr=ok?null:tProg(t);h+=`<button class="tib${PF.ti===t.id?' sel':''}" data-ti="${t.id}" ${ok?'':'disabled'}><b>${ok?'':'🔒 '}${esc(t.n)}${pr?`<em>${pr[0]}/${pr[1]}${pr[2]||''}</em>`:''}</b><small>${esc(t.d)}</small></button>`;}
+    h+='</div></details>';
+  }
   $('#pfTitles').innerHTML=h;
 }
 $('#pfIcons').addEventListener('click',e=>{const b=e.target.closest('button[data-ic]');if(!b||b.disabled)return;PF.ic=b.dataset.ic;saveProf();profUI();});
+$('#pfTitles').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g!==undefined){if(d.open)tgOpen.add(d.dataset.g);else tgOpen.delete(d.dataset.g);}},true);
 $('#pfTitles').addEventListener('click',e=>{const b=e.target.closest('button[data-ti]');if(!b||b.disabled)return;PF.ti=b.dataset.ti;saveProf();profUI();});
 $('#idBtn').onclick=()=>{screen('acct');$('#pfIn').value='';swArm=0;$('#pfSw').textContent='このIDにする';$('#pfMsg').textContent='';profUI();};
 $('#acBack').onclick=()=>{screen('home');profUI();};
@@ -1438,6 +1489,7 @@ function pull(){ // 1回引く
 function itemHTML(g,big){ // 景品の見た目
   if(g.t==='s')return `<img src="${SIMG[g.id]||''}" alt="">`;
   if(g.t==='f')return avHTML(joinIc(PF.ic,g.id,''),big?'big':'');
+  if(g.t==='i')return avHTML(g.id,big?'big':'');
   return `<b class="cname">${nmHTML(nm.value.trim()||PF.n||'なまえ',joinIc('','',g.id))}</b>`;
 }
 function tabsUI(){const n=tix();$('#tBadge').textContent=n?(n>99?'99+':n):'';}
@@ -1459,15 +1511,17 @@ $('#gPull10').onclick=()=>doPull(10);
 let exArm='', exT=0;
 function collUI(){
   if(!PF)return; $('#cSh').textContent='💎 かけら '+shards()+'個';
-  const lock=g=>`<button class="ci lk r${g.r}" data-k="${g.k}"><i class="lkimg">${g.t==='s'&&SIMG[g.id]&&!SID[g.id][2].toString().startsWith('e:')?`<img src="${SIMG[g.id]}" alt="">`:'？'}</i><small>${RSTAR[g.r]} かけら${GCOST[g.r]}</small></button>`;
+  const lock=g=>`<button class="ci lk r${g.r}" data-k="${g.k}"><i class="lkimg">${g.t==='i'?'<span class="lkav">'+avHTML(g.id)+'<b>🔒</b></span>':g.t==='s'&&SIMG[g.id]&&!SID[g.id][2].toString().startsWith('e:')?`<img src="${SIMG[g.id]}" alt="">`:'？'}</i><small>${RSTAR[g.r]} かけら${GCOST[g.r]}</small></button>`;
   const ss=STAMPS.map(x=>{const g=GI['s:'+x[0]];if(!g||owns(g.k)||!x[1])return `<button class="ci" data-k="" disabled><img src="${SIMG[x[0]]}" alt=""><small>${esc(x[3])||'　'}</small></button>`;return lock(g);});
   $('#cSc').textContent=STAMPS.filter(x=>hasStamp(x[0])).length+' / '+STAMPS.length;
   $('#cStamps').innerHTML=ss.join('');
   const sel=(t,cur,list)=>`<button class="ci${cur?'':' sel'}" data-sel="${t}:"><b class="cnone">なし</b><small>なし</small></button>`+list.map(x=>{const g=GI[t+':'+x[0]];return owns(g.k)?`<button class="ci${cur===x[0]?' sel':''}" data-sel="${g.k}">${itemHTML(g)}<small>${esc(x[2])}</small></button>`:lock(g);}).join('');
+  $('#cIcons').innerHTML=ICONS.filter(i=>i.r).map(i=>{const g=GI['i:'+i.id];return owns(g.k)?`<button class="ci${PF.ic===i.id?' sel':''}" data-icsel="${i.id}">${avHTML(i.id)}<small>${esc(i.n)}</small></button>`:lock(g);}).join('');
   $('#cFrames').innerHTML=sel('f',PF.fr,FRAMES); $('#cCols').innerHTML=sel('c',PF.nc,NCOLS);
 }
 $('#coll').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||!PF)return;
+  if(b.dataset.icsel){PF.ic=b.dataset.icsel;saveProf();collUI();profUI();return;}
   if(b.dataset.sel!==undefined){const [t,id]=b.dataset.sel.split(':');if(t==='f')PF.fr=id;else PF.nc=id;saveProf();collUI();profUI();return;}
   const k=b.dataset.k, g=GI[k]; if(!g||owns(k))return;
   if(shards()<GCOST[g.r]){toast('かけらが足りません（あと'+(GCOST[g.r]-shards())+'個）');return;}
