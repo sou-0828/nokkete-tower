@@ -32,6 +32,7 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .row{display:flex;gap:8px}
 .row>input{flex:1}
 .note{font-size:13px;margin:0;color:#5a4060}
+#onl:empty{display:none}
 .or{text-align:center;font-size:13px;font-weight:800;color:#8a7090;margin:-4px 0}
 .codebox{text-align:center;font-weight:800}
 .codebox b{display:block;font:400 26px/1.2 'Dela Gothic One',sans-serif}
@@ -901,7 +902,7 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
 }
 async function connect(){
   if(TEST){room={};$('#onl').textContent='テストモード：CPUと対戦します（ほかの人は入ってきません）';$('#bJoin').disabled=false;return;}
-  if(window.Peer){room=peerRoom();$('#onl').textContent=hasName?'前回の名前で入っています。そのまま「参加する」を押してね':'名前を決めて「参加する」を押してね';}
+  if(window.Peer){room=peerRoom();$('#onl').textContent=hasName?'':'名前を決めて「参加する」を押してね';}
   else $('#onl').textContent='通信の部品を読み込めませんでした。ページを再読み込みしてください。';
   if(room){$('#bJoin').disabled=false;}
 }
