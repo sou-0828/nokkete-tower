@@ -43,6 +43,8 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .seg{display:flex;gap:4px;flex:1}
 .seg button{flex:1;min-height:40px;padding:0 2px;font-size:13px;white-space:nowrap;letter-spacing:-.04em;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:10px}
 .seg button.sel{background:var(--y)}
+#bReset{position:absolute;top:max(6px,env(safe-area-inset-top));left:6px;pointer-events:auto;background:none;border:0;box-shadow:none;min-height:32px;min-width:0;padding:4px 8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);border-radius:8px}
+#bReset.ask{color:#fff;background:rgba(0,0,0,.35)}
 #stat{font-weight:800;font-size:13px;margin:0;text-align:center;color:#5a4060}
 #next{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:74px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:4px;text-align:center;font-size:12px;font-weight:800;display:none;pointer-events:none}
 #next canvas{width:62px;height:62px;display:block;margin:0 auto}
@@ -132,12 +134,13 @@ body.online .lsocial{display:flex}
 </section>
 
 <section id="home" class="scr">
+  <button id="bReset" style="display:none">戦績リセット</button>
   <h1>のっけて<br><span>タワー</span></h1>
   <p class="sub">交代で積み上げて、落としたら負け</p>
   <div class="panel">
     <label>なまえ<input id="nm" maxlength="8" autocomplete="off"></label>
     <button id="bJoin" class="pink" disabled>参加する</button>
-    <p id="stat"></p><button id="bReset" class="ghost" style="display:none;min-height:36px;font-size:13px">この名前の戦績をリセット</button>
+    <p id="stat"></p>
     <p id="onl" class="note">オンライン接続を準備しています…</p>
     <button id="bLocal" class="ghost">この端末だけで遊ぶ</button>
   </div>
@@ -613,10 +616,10 @@ function record(){
   showStat();
 }
 function statText(n){const o=loadStats()[n];return o?`${o.g}戦 ${o.w}勝　最高 ${o.b}cm`:'';}
-function showStat(){const t=statText(nm.value.trim().slice(0,8));$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='この名前の戦績をリセット';rs=0;}
+function showStat(){const t=statText(nm.value.trim().slice(0,8));$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='戦績リセット';$('#bReset').classList.remove('ask');rs=0;}
 let rs=0;
 $('#bReset').onclick=()=>{
-  if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセットします';return;}
+  if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセット';$('#bReset').classList.add('ask');return;}
   const st=loadStats(); delete st[nm.value.trim().slice(0,8)]; try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){} showStat(); toast('リセットしました');
 };
 function hud(){
