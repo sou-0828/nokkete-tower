@@ -47,6 +47,13 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 #next{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:74px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:4px;text-align:center;font-size:12px;font-weight:800;display:none;pointer-events:none}
 #next canvas{width:62px;height:62px;display:block;margin:0 auto}
 body.ingame #next{display:block}
+#stock{position:fixed;right:92px;top:calc(max(10px,env(safe-area-inset-top)) + 92px);width:74px;min-width:0;min-height:0;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:4px 2px;text-align:center;font-size:12px;font-weight:800;display:none;color:var(--ink);line-height:1.2}
+#stock canvas{width:62px;height:62px;display:block;margin:0 auto}
+#stock small{display:block;font-size:9.5px;font-weight:700;opacity:.75}
+#stock:disabled{opacity:.6}
+#stock:focus:not(:focus-visible){outline:none}
+#stock:not(:disabled){background:#fff6c9}
+body.ingame #stock{display:block}
 .modes button.sel{background:var(--y)}
 #seats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #seats li{display:flex;align-items:center;gap:8px;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:6px 8px;font-weight:800;min-height:48px}
@@ -155,8 +162,9 @@ body.online .lsocial{display:flex}
 </section>
 
 <div id="next">つぎ<canvas id="nxc" width="124" height="124"></canvas></div>
+<button id="stock" disabled aria-label="ストック（いまのピースをしまう・入れかえる）"><span>ストック</span><canvas id="stc" width="124" height="124"></canvas><small id="stH">タップでしまう</small></button>
 <div id="hud"><div id="chips"></div><div id="turn"></div><div id="info"></div></div>
-<div id="keys">←→ 移動　Z/X 回転　スペース 落とす</div>
+<div id="keys">←→ 移動　Z/X 回転　C ストック　スペース 落とす</div>
 <div id="ctrl">
   <button id="bRotL" aria-label="左に回す（長押しで回し続ける）">↺</button>
   <button id="bDrop" class="pink">落とす</button>
@@ -397,15 +405,23 @@ function startGame(mode,seats,picked){
   } else seats=shuffle(seats);                 // 順番とチームはランダム
   seats=seats.map(q=>[q[0],q[1]]);
   const pw=RL.pw==='r'?200+Math.round(Math.random()*16)*10:RL.pw; // ランダムなら毎試合 200〜360
-  PL.w=pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0};
+  PL.w=pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0,sc:0};
   G={m:mode,ph:'aim',s:seats,al:seats.map(()=>1),cur:0,tn:lastTn+1,h:[rk(),200,0],nx:rk(),p:[],w:'',ws:'',
-     r:{...RL,pw},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
+     st:seats.map(()=>-1),r:{...RL,pw},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
   inp={x:200,a:0,d:0}; showOver(false);
 }
 function doDrop(){
   if(!G||G.ph!=='aim')return;
   const [k,x,a]=G.h; addPiece(k,x,holdY(G.p,k),a);
   G.ph='fall'; T.fr=0; T.slow=0; T.ref=null; T.still=0; T.lost=false; T.by=G.cur;
+}
+function doStock(){
+  if(!G||G.ph!=='aim')return;
+  if(!G.st)G.st=G.s.map(()=>-1);
+  const c=G.cur, cur=G.h[0];
+  if(G.st[c]<0){G.st[c]=cur;G.h[0]=rk();} // 空なら：いまのピースをしまって、ランダムなピースが出てくる
+  else{G.h[0]=G.st[c];G.st[c]=cur;}       // あるなら：いまのピースと入れかえ
+  G.h[2]=0;
 }
 function lose(si){
   G.msg=G.s[si][1]+' が落とした！'; G.mi++;
@@ -422,7 +438,7 @@ function nextTurn(){
   G.mh=Math.max(G.mh||0,Math.round(PL.y-PL.h/2-towerTop(G.p))); // 落ち着いたときの高さだけ記録
   if(G.ph==='over')return;
   let c=G.cur; do{c=(c+1)%G.s.length;}while(!G.al[c]);
-  G.cur=c; G.wa=0; G.tn++; G.h=[G.nx,200,0]; G.nx=rk(); G.ph='aim'; T.tt=0; if(G.dl>=0)G.dl=G.r.t;
+  G.cur=c; G.wa=0; T.sc=0; G.tn++; G.h=[G.nx,200,0]; G.nx=rk(); G.ph='aim'; T.tt=0; if(G.dl>=0)G.dl=G.r.t;
   inp={x:200,a:0,d:0};
 }
 const myTurn=()=>G&&G.ph==='aim'&&(role==='local'||G.s[G.cur][0]===myId);
@@ -445,11 +461,11 @@ function hostStep(){
   if(fell&&!T.lost&&G.ph!=='over'){T.lost=true;lose(T.by);}
   if(G.ph==='aim'){
     const sid=G.s[G.cur][0];
-    if(role==='local'||sid===myId){G.h[1]=inp.x;G.h[2]=inp.a;if(inp.d){inp.d=0;doDrop();}}
+    if(role==='local'||sid===myId){if(inp.s){inp.s=0;doStock();inp.a=0;}G.h[1]=inp.x;G.h[2]=inp.a;if(inp.d){inp.d=0;doDrop();}}
     else if(isCpu(sid))cpuStep();
     else{
       const pr=rm&&rm.peers().find(p=>p.peer===sid), i=pr&&pr.presence&&pr.presence.in;
-      if(i&&i.t===G.tn){G.h[1]=clampX(+i.x||0);G.h[2]=+i.a||0;if(i.d)doDrop();}
+      if(i&&i.t===G.tn){const sc=Math.min(+i.s||0,T.sc+4);while(T.sc<sc){T.sc++;doStock();}G.h[1]=clampX(+i.x||0);G.h[2]=+i.a||0;if(i.d)doDrop();}
     }
     if(G.dl>=0&&G.ph==='aim'){T.tt++;G.dl=Math.max(0,G.r.t-Math.floor(T.tt/60));if(T.tt>=G.r.t*60)doDrop();}
   } else if(G.ph==='fall'){
@@ -564,7 +580,18 @@ function screen(id){
   document.body.classList.toggle('ingame',id==='game');
 }
 let hudKey='';
-let nxKey='';
+let nxKey='', stKey='';
+function stockSeat(){if(!G)return -1;if(role==='local')return G.cur;return G.s.findIndex(q=>q[0]===myId);}
+function drawStock(){ // 自分のストック（この端末で交代で遊ぶときは、いまの番の人のストック）
+  const si=stockSeat(); $('#stock').style.visibility=si<0?'hidden':'';
+  const k=si>=0&&G.st?G.st[si]:-1, key=G.gid+'_'+si+'_'+k+'_'+sz();
+  $('#stock').disabled=!myTurn();
+  if(key===stKey)return; stKey=key;
+  const c=$('#stc'), x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height);
+  $('#stH').textContent=k>=0?'タップで交換':'タップでしまう';
+  if(k<0||!KINDS[k])return;
+  const K=shape(k,1), f=Math.min(110/K.w,110/K.h); x.drawImage(K.img,(c.width-K.w*f)/2,(c.height-K.h*f)/2,K.w*f,K.h*f);
+}
 function drawNext(){
   const k=G.nx, key=G.gid+'_'+k+'_'+sz(); if(k===undefined||key===nxKey)return; nxKey=key;
   const c=$('#nxc'), x=c.getContext('2d'), K=shape(k,1), f=Math.min(110/K.w,110/K.h);
@@ -594,16 +621,16 @@ $('#bReset').onclick=()=>{
 };
 function hud(){
   if(!G)return;
-  drawNext(); record();
-  const key=JSON.stringify([G.s,G.al,G.cur,G.ph,G.dl,G.tn,myId,role]);
+  drawNext(); drawStock(); record();
+  const key=JSON.stringify([G.s,G.al,G.cur,G.ph,G.dl,G.tn,myId,role,G.ab]);
   if(key!==hudKey){
     hudKey=key;
-    $('#chips').innerHTML=G.s.map((s,i)=>`<div class="chip${i===G.cur&&G.ph!=='over'?' cur':''}${G.al[i]?'':' out'}"><i style="background:${G.m==='team'?COL[i%2]:COL[i]}"></i>${esc(s[1])}${G.m==='team'?'<small>'+(i%2?'あお':'あか')+'</small>':''}</div>`).join('');
+    $('#chips').innerHTML=G.s.map((s,i)=>`<div class="chip${i===G.cur&&G.ph!=='over'?' cur':''}${G.al[i]?'':' out'}"><i style="background:${G.m==='team'?COL[i%2]:COL[i]}"></i>${esc(s[1])}${G.m==='team'?'<small>'+(i%2?'あお':'あか')+'</small>':''}${G.ab&&G.ab[i]?'<small>…</small>':''}</div>`).join('');
     const cur=G.s[G.cur]; let t='';
     if(G.ph==='over')t='しゅうりょう';
     else if(role==='local')t=cur[1]+' の番';
     else if(cur[0]===myId)t='あなたの番！';
-    else t=cur[1]+' の番';
+    else t=cur[1]+' の番'+(G.ab&&G.ab[G.cur]?'（通信待ち）':'');
     $('#turn').textContent=t;
     const can=myTurn();
     ['#bRotL','#bRotR','#bDrop'].forEach(s=>$(s).disabled=!can);
@@ -682,13 +709,14 @@ function netTick(){
       const lob={m:lobMode,r:RL,o:lobList()}, k=JSON.stringify(lob);
       if(k!==lobKey){lobKey=k;renderLobby();}
       if(++sendTick%10===0||k!==lastSend){lastSend=k;rm.presence({n:myName,tm:myTeam,host:code,lob,g:null}).catch(()=>{});}
-    } else if(++sendTick%2===0){
-      rm.presence({n:myName,host:code,g:G}).catch(()=>{});
+    } else {
+      reseat(here);
+      if(++sendTick%2===0)rm.presence({n:myName,host:code,g:G}).catch(()=>{});
     }
   } else if(role==='client'){
     const hp=hostPeer();
     if(!hp){
-      if(hostSeen||performance.now()-joinAt>9000){rejoin(hostSeen?'ホストが抜けたので、つなぎ直します':'つなぎ直します');}
+      if(hostSeen||performance.now()-joinAt>9000){rejoin(G?'通信が切れました。つなぎ直しています…':hostSeen?'ホストが抜けたので、つなぎ直します':'つなぎ直します');}
       return;
     }
     hostSeen=true;
@@ -701,10 +729,23 @@ function netTick(){
       const k=JSON.stringify(hp.presence.lob||null)+myTeam; if(k!==lobKey){lobKey=k;renderLobby();}
     }
     if(G&&G.ph==='aim'&&G.s[G.cur][0]===myId){
-      const m={t:G.tn,x:Math.round(inp.x),a:+inp.a.toFixed(3),d:inp.d?1:0}, k=JSON.stringify(m);
+      const m={t:G.tn,x:Math.round(inp.x),a:+inp.a.toFixed(3),d:inp.d?1:0,s:inp.sc||0}, k=JSON.stringify(m);
       if(k!==lastSend){lastSend=k;rm.presence({n:myName,in:m}).catch(()=>{});}
     }
   }
+}
+// 再接続：試合中に通信が切れた人が、同じ名前で入り直したら元の席に戻す
+function reseat(here){
+  const free=here.filter(id=>id!==myId&&!G.s.some(q=>q[0]===id));
+  G.ab=G.s.map(q=>q[0]===myId||isCpu(q[0])||here.includes(q[0])?0:1); // 1 = 通信待ち
+  G.s.forEach((q,i)=>{
+    if(!G.ab[i])return;
+    const nid=free.find(id=>{const pr=rm.peers().find(p=>p.peer===id);return pr&&pr.presence.n===q[1];});
+    if(nid){q[0]=nid;free.splice(free.indexOf(nid),1);G.ab[i]=0;G.msg=q[1]+' がもどってきた！';G.mi++;}
+  });
+  // いまの番の人がいないあいだは、20秒たったら代わりに落とす（持ち時間「なし」でも止まらないように）
+  const now=performance.now();
+  if(G.ph==='aim'&&G.ab[G.cur]){if(!T.abAt)T.abAt=now;if(now-T.abAt>20000){T.abAt=0;doDrop();}}else T.abAt=0;
 }
 function syncTurn(){
   if(G&&G.tn!==lastTn){lastTn=G.tn;hudKey='';if(role==='client'){inp={x:G.h[1],a:G.h[2],d:0};lastSend='';}}
@@ -716,6 +757,8 @@ let rotDir=0, rotAt=0;
 function rotStart(d){if(!myTurn())return;inp.a+=d*TAP;rotDir=d;rotAt=performance.now();}
 function rotStop(){rotDir=0;}
 function dropBtn(){if(myTurn())inp.d=1;}
+function stockBtn(){if(!myTurn()||!G||G.ph!=='aim')return;rotDir=0;inp.a=0;if(role==='client')inp.sc=(inp.sc||0)+1;else inp.s=1;}
+$('#stock').addEventListener('click',stockBtn);
 for(const [id,d] of [['#bRotL',-1],['#bRotR',1]]){
   const el=$(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();rotStart(d);});
@@ -736,6 +779,7 @@ addEventListener('keydown',e=>{
   if(e.key==='z'||e.key==='Z'){if(!e.repeat)rotStart(-1);e.preventDefault();}
   if(e.key==='x'||e.key==='X'||e.key==='ArrowUp'){if(!e.repeat)rotStart(1);e.preventDefault();}
   if(e.key===' '||e.key==='ArrowDown'||e.key==='Enter'){if(!e.repeat)dropBtn();e.preventDefault();}
+  if(e.key==='c'||e.key==='C'||e.key==='Shift'){if(!e.repeat)stockBtn();e.preventDefault();}
 });
 addEventListener('keyup',e=>{keys[e.key]=0;if('zZxX'.includes(e.key)||e.key==='ArrowUp')rotStop();});
 
@@ -987,6 +1031,7 @@ setInterval(()=>{
 },2500);
 
 /* ===== ループ ===== */
+window.__g=()=>G&&({h:G.h[0],nx:G.nx,st:G.st?G.st[G.cur]:null,cur:G.cur}); // 確認用
 if(TEST||DEBUG)window.__sim=(k,n=600)=>{ // 確認用：台の真ん中に角度0で置いて、どこまで動くか
   const sv=[eng,bods.slice()];world();bods.length=0;if(window.__slope){eng=M.Engine.create({positionIterations:12,velocityIterations:10});M.Composite.add(eng.world,M.Bodies.rectangle(PL.x,PL.y,PL.w*2,PL.h,{isStatic:true,angle:__slope,friction:1,frictionStatic:2}));}
   if(window.__dfv){[DF,DV]=__dfv;}
