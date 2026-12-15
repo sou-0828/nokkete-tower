@@ -33,6 +33,42 @@ input{font:inherit;font-size:16px;font-weight:800;min-height:48px;border:3px sol
 .row>input{flex:1}
 .note{font-size:13px;margin:0;color:#5a4060}
 #onl:empty{display:none}
+.av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);flex:none;object-fit:cover;font-size:13px;line-height:1;background:#fff3dc;box-sizing:border-box;font-style:normal}
+.av.big{width:44px;height:44px;font-size:24px;border-width:2.5px}
+.av.sm{width:18px;height:18px;font-size:10px;border-width:1.5px}
+#meBtn{display:flex;align-items:center;gap:10px;min-height:52px;font-size:15px;text-align:left;padding:4px 10px}
+#meBtn span{display:grid;line-height:1.25}
+#meBtn small{font-size:12px;color:#6a5070}
+#prof .panel{margin:auto 0;gap:10px}
+.pfhead{display:flex;align-items:center;justify-content:space-between}
+.pfhead b{font:400 22px/1.2 'Dela Gothic One',sans-serif}
+.pfhead button{min-height:40px;font-size:14px;padding:0 14px}
+#pfMe{display:flex;align-items:center;gap:10px}
+#pfMe div{display:grid}
+#pfMe small{color:#6a5070;font-weight:800}
+.pfid{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px}
+.pfid b{font:400 22px/1 'Dela Gothic One',sans-serif;letter-spacing:.12em;flex:1}
+.pfid button{min-height:36px;font-size:13px;padding:0 12px;box-shadow:0 2px 0 var(--ink)}
+.pfsw summary{font-weight:800;font-size:13px;cursor:pointer;color:#5a4060}
+.pfsw .row{margin:6px 0}
+.pfsw .row button{font-size:14px;padding:0 10px}
+.pfh{font-size:15px;margin:4px 0 0}
+.pfh small{font-size:12px;color:#6a5070}
+.pficons{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.icb{min-height:64px;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:2px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:12px}
+.icb .av{width:40px;height:40px;font-size:22px}
+.icb small{font-size:9px;line-height:1.15;font-weight:700}
+.icb.sel{background:var(--y)}
+.icb:disabled{opacity:.55}
+.av.lock{background:#ddd;border-color:#999}
+.pftitles{display:grid;gap:5px}
+.tig{font-size:12px;font-weight:800;color:#8a7090;margin-top:4px}
+.tib{min-height:0;padding:6px 10px;display:grid;text-align:left;gap:1px;background:#fff;box-shadow:0 2px 0 var(--ink);border-width:2.5px;border-radius:12px;font-size:14px}
+.tib small{font-size:11px;font-weight:700;color:#6a5070}
+.tib.sel{background:var(--y)}
+.tib:disabled{opacity:.55}
+.sti{font-size:11px;color:#6a5070;margin-left:4px}
+.wti{display:flex;justify-content:center;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#6a5070;margin-top:4px}
 .or{text-align:center;font-size:13px;font-weight:800;color:#8a7090;margin:-4px 0}
 .codebox{text-align:center;font-weight:800}
 .codebox b{display:block;font:400 26px/1.2 'Dela Gothic One',sans-serif}
@@ -142,8 +178,27 @@ body.online .lsocial{display:flex}
     <label>なまえ<input id="nm" maxlength="8" autocomplete="off"></label>
     <button id="bJoin" class="pink" disabled>参加する</button>
     <p id="stat"></p>
+    <button id="meBtn" class="ghost"></button>
     <p id="onl" class="note">オンライン接続を準備しています…</p>
     <button id="bLocal" class="ghost">この端末だけで遊ぶ</button>
+  </div>
+</section>
+
+<section id="prof" class="scr">
+  <div class="panel">
+    <div class="pfhead"><b>称号・アイコン</b><button id="pfBack" class="ghost">もどる</button></div>
+    <div id="pfMe"></div>
+    <div class="pfid"><span>あなたのID</span><b id="pfId"></b><button id="pfCopy" class="ghost">コピー</button></div>
+    <p class="note" id="pfSync"></p>
+    <details class="pfsw"><summary>別の端末のIDを使う</summary>
+      <p class="note">別の端末で使っていたIDを入れると、記録が1つにまとまります。IDは人に教えないでね</p>
+      <div class="row"><input id="pfIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="例：K7Q2M9" aria-label="ID"><button id="pfSw">このIDにする</button></div>
+      <p class="note" id="pfMsg" aria-live="polite"></p>
+    </details>
+    <h2 class="pfh">アイコン</h2>
+    <div id="pfIcons" class="pficons"></div>
+    <h2 class="pfh">称号 <small id="pfCount"></small></h2>
+    <div id="pfTitles" class="pftitles"></div>
   </div>
 </section>
 
@@ -407,27 +462,30 @@ function startGame(mode,seats,picked){
     const A=shuffle(seats.filter(q=>q[2]===0)),B=shuffle(seats.filter(q=>q[2]===1));
     seats=[A[0],B[0],A[1],B[1]];
   } else seats=shuffle(seats);                 // 順番とチームはランダム
-  seats=seats.map(q=>[q[0],q[1]]);
+  seats=seats.map(q=>[q[0],q[1],q[3]||'',q[4]||'']); // id・名前・アイコン・称号
   const pw=RL.pw==='r'?200+Math.round(Math.random()*16)*10:RL.pw; // ランダムなら毎試合 200〜360
   PL.w=pw; world(); T={tt:0,fr:0,slow:0,lost:true,by:0,sc:0};
   G={m:mode,ph:'aim',s:seats,al:seats.map(()=>1),cur:0,tn:lastTn+1,h:[rk(),200,0],nx:rk(),p:[],w:'',ws:'',
-     st:seats.map(()=>-1),r:{...RL,pw},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
+     st:seats.map(()=>-1),sk:seats.map(()=>0),dh:[],ls:[],r:{...RL,pw},dl:RL.t>0?RL.t:-1,msg:'',mi:0,gid:Math.random().toString(36).slice(2,9),mh:0,wi:-1,wt:-1};
   inp={x:200,a:0,d:0}; showOver(false);
 }
 function doDrop(){
   if(!G||G.ph!=='aim')return;
   const [k,x,a]=G.h; addPiece(k,x,holdY(G.p,k),a);
+  if(G.dh)G.dh.push([G.cur,k,G.dl]); // だれが・どのピースを・残り何秒で置いたか（称号用）
   G.ph='fall'; T.fr=0; T.slow=0; T.ref=null; T.still=0; T.lost=false; T.by=G.cur;
 }
 function doStock(){
   if(!G||G.ph!=='aim')return;
   if(!G.st)G.st=G.s.map(()=>-1);
   const c=G.cur, cur=G.h[0];
+  if(G.sk)G.sk[c]++;
   if(G.st[c]<0){G.st[c]=cur;let k=rk();if(KINDS.length>1)while(k===cur)k=rk();G.h[0]=k;} // 空なら：いまのピースをしまって、いまのとは違うピースが出てくる
   else{G.h[0]=G.st[c];G.st[c]=cur;}       // あるなら：いまのピースと入れかえ
   G.h[2]=0;
 }
 function lose(si){
+  if(G.ls){const dh=G.dh||[],pv=dh[dh.length-2]||[-1,-1];G.ls.push([si,pv[0],pv[1]]);} // 崩した人と、その直前に置いた人・ピース
   G.msg=G.s[si][1]+' が落とした！'; G.mi++;
   if(G.m==='team'){
     const lt=si%2; G.ph='over'; G.w=TN[1-lt]+'の勝ち！'; G.wt=1-lt;
@@ -614,14 +672,14 @@ function record(){
     o.g++; if(G.m==='team'?i%2===G.wt:i===G.wi)o.w++; o.b=Math.max(o.b,G.mh||0); st[n]=o;
   }
   try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}
-  showStat();
+  recordProf(); showStat();
 }
-function statText(n){const o=loadStats()[n];return o?`${o.g}戦 ${o.w}勝　最高 ${o.b}cm`:'';}
-function showStat(){const t=statText(nm.value.trim().slice(0,8));$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='戦績リセット';$('#bReset').classList.remove('ask');rs=0;}
+function statText(n){const o=PF&&role!=='local'&&n===undefined?PF.st:loadStats()[n];return o?`${o.g}戦 ${o.w}勝　最高 ${o.b}cm`:'';}
+function showStat(){if(!PF)return;const t=PF.st.g?statText():'';$('#stat').textContent=t?(TEST?'テストの戦績　':'戦績　')+t:'';$('#bReset').style.display=t?'':'none';$('#bReset').textContent='戦績リセット';$('#bReset').classList.remove('ask');rs=0;}
 let rs=0;
 $('#bReset').onclick=()=>{
   if(!rs){rs=1;$('#bReset').textContent='もう一度押すとリセット';$('#bReset').classList.add('ask');return;}
-  const st=loadStats(); delete st[nm.value.trim().slice(0,8)]; try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){} showStat(); toast('リセットしました');
+  const rv=(PF.st.rv|0)+1; PF.st={...ST0,rv}; saveProf(); showStat(); toast('リセットしました（称号はそのまま）');
 };
 function hud(){
   if(!G)return;
@@ -629,7 +687,7 @@ function hud(){
   const key=JSON.stringify([G.s,G.al,G.cur,G.ph,G.dl,G.tn,myId,role,G.ab]);
   if(key!==hudKey){
     hudKey=key;
-    $('#chips').innerHTML=G.s.map((s,i)=>`<div class="chip${i===G.cur&&G.ph!=='over'?' cur':''}${G.al[i]?'':' out'}"><i style="background:${G.m==='team'?COL[i%2]:COL[i]}"></i>${esc(s[1])}${G.m==='team'?'<small>'+(i%2?'あお':'あか')+'</small>':''}${G.ab&&G.ab[i]?'<small>…</small>':''}</div>`).join('');
+    $('#chips').innerHTML=G.s.map((s,i)=>`<div class="chip${i===G.cur&&G.ph!=='over'?' cur':''}${G.al[i]?'':' out'}"><i style="background:${G.m==='team'?COL[i%2]:COL[i]}"></i>${avHTML(s[2],'sm')}${esc(s[1])}${G.m==='team'?'<small>'+(i%2?'あお':'あか')+'</small>':''}${G.ab&&G.ab[i]?'<small>…</small>':''}</div>`).join('');
     const cur=G.s[G.cur]; let t='';
     if(G.ph==='over')t='しゅうりょう';
     else if(role==='local')t=cur[1]+' の番';
@@ -646,8 +704,8 @@ function hud(){
 }
 function showOver(on){
   const o=$('#over'); o.classList.toggle('on',on); document.body.classList.toggle('result',on); if(!on||!G)return;
-  $('#win').textContent=G.w; if(stampImg(0)){const i=new Image();i.src=stampImg(0);i.alt='';i.style.cssText='height:110px;display:block;margin:0 auto';$('#win').prepend(i);} $('#wsub').textContent=G.ws+'　（今回の高さ '+(G.mh||0)+'cm）';
-  const mt=role==='local'?'':statText(myName); if(mt)$('#wsub').textContent+='\nあなたの戦績：'+mt;
+  $('#win').textContent=G.w; if(G.m!=='team'&&G.wi>=0&&G.s[G.wi]){const q=G.s[G.wi];const tn=tiName(q[3]);if(q[2]||tn)$('#win').insertAdjacentHTML('beforeend',`<div class="wti">${avHTML(q[2])}${tn?'『'+esc(tn)+'』':''}</div>`);} if(stampImg(0)){const i=new Image();i.src=stampImg(0);i.alt='';i.style.cssText='height:110px;display:block;margin:0 auto';$('#win').prepend(i);} $('#wsub').textContent=G.ws+'　（今回の高さ '+(G.mh||0)+'cm）';
+  const mt=role==='local'?'':statText(); if(mt)$('#wsub').textContent+='\nあなたの戦績：'+mt;
   const ctl=role==='local'||role==='host';
   $('#bAgain').style.display=ctl?'':'none';
   $('#bBack').textContent=role==='local'?'タイトルへ':role==='host'?'ロビーへ':'退出する';
@@ -679,7 +737,7 @@ function renderLobby(){
     $('#seats').innerHTML=localSeats.map((n,i)=>`<li>${dot(i,localTeams[i])}<input data-i="${i}" maxlength="8" placeholder="プレイヤー${i+1}（空なら不参加）" value="${esc(n)}">${pick?lbl(i,localTeams[i],true).replace(/data-tm=/g,`data-li="${i}" data-tm=`):''}</li>`).join('');
     if(fi!==null){const e=$(`#seats input[data-i="${fi}"]`);if(e){e.focus();const l=e.value.length;e.setSelectionRange(l,l);}}
   } else {
-    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i,s[2])}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}</span>${lbl(i,s[2],s[0]===myId)}</li>`).join('')||'<li>だれもいません</li>';
+    $('#seats').innerHTML=list.map((s,i)=>`<li class="${i>=4?'spec':''}">${dot(i,s[2])}${avHTML(s[3])}<span>${esc(s[1])}${s[0]===myId?'（あなた）':''}${tiName(s[4])?'<small class="sti">『'+esc(tiName(s[4]))+'』</small>':''}</span>${lbl(i,s[2],s[0]===myId)}</li>`).join('')||'<li>だれもいません</li>';
   }
   const n=isLocal?localSeats.filter(s=>s.trim()).length:Math.min(4,list.length);
   let ok=mode==='team'?n===4:n>=2, why='';
@@ -694,12 +752,14 @@ function renderLobby(){
 }
 function teamOf(id){if(id===myId)return myTeam;const p=rm&&rm.peers().find(q=>q.peer===id);const t=p&&p.presence.tm;return t===0||t===1?t:-1;}
 function lobList(){ // [id, 名前, チーム(-1=未選択)]  CPUは人の少ないチームに入る
-  const o=ord.map(id=>[id,peerName(id),isCpu(id)?-1:teamOf(id)]), cnt=[0,0];
+  const o=ord.map(id=>[id,peerName(id),isCpu(id)?-1:teamOf(id),...peerAv(id)]), cnt=[0,0];
   o.slice(0,4).forEach(q=>{if(q[2]>=0)cnt[q[2]]++;});
   o.slice(0,4).forEach(q=>{if(isCpu(q[0])){const t=cnt[0]<=cnt[1]?0:1;q[2]=t;cnt[t]++;}});
   return o;
 }
 const hostPeer=()=>rm&&rm.peers().find(p=>p.presence&&p.presence.host===code&&!p.sameTab);
+const CPUIC={cpu1:'k0',cpu2:'k1',cpu3:'e7'};
+const peerAv=id=>{if(id===myId&&PF)return [PF.ic,PF.ti];if(CPUIC[id])return [CPUIC[id],''];const p=rm&&rm.peers().find(q=>q.peer===id);const pr=p&&p.presence||{};return [typeof pr.ic==='string'?pr.ic:'',typeof pr.ti==='string'?pr.ti:''];};
 const peerName=id=>{if(CPUN[id])return CPUN[id];const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'？';};
 
 let lastSend='', sendTick=0, lobKey='';
@@ -752,7 +812,7 @@ function reseat(here){
   if(G.ph==='aim'&&G.ab[G.cur]){if(!T.abAt)T.abAt=now;if(now-T.abAt>20000){T.abAt=0;doDrop();}}else T.abAt=0;
 }
 function syncTurn(){
-  if(G&&G.tn!==lastTn){lastTn=G.tn;hudKey='';if(role==='client'){inp={x:G.h[1],a:G.h[2],d:0};lastSend='';}}
+  if(G&&G.tn!==lastTn){lastTn=G.tn;trackTurn();hudKey='';if(role==='client'){inp={x:G.h[1],a:G.h[2],d:0};lastSend='';}}
 }
 
 /* ===== 操作 ===== */
@@ -793,7 +853,7 @@ try{nm.value=localStorage.getItem('nt-name')||'';}catch(e){}
 const hasName=!!nm.value;
 if(!nm.value)nm.value='プレイヤー'+Math.floor(Math.random()*90+10);
 nm.addEventListener('input',()=>showStat());
-const getName=()=>{const v=nm.value.trim().slice(0,8)||'プレイヤー';try{localStorage.setItem('nt-name',v);}catch(e){}return v;};
+const getName=()=>{const v=nm.value.trim().slice(0,8)||'プレイヤー';try{localStorage.setItem('nt-name',v);}catch(e){}if(PF&&PF.n!==v){PF.n=v;saveProf();}return v;};
 
 $('#bLocal').onclick=()=>{
   role='local'; myName=getName(); if(!localSeats.some(s=>s.trim()))localSeats=[myName,'','',''];
@@ -825,7 +885,7 @@ async function autoJoin(tries=0){
     if(!(e&&e.type==='unavailable-id')){return retry(tries);}
     try{rm=await room.join(code,false);}catch(e2){return retry(tries);}
     role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
-    rm.presence({n:myName,tm:myTeam}).catch(()=>{});
+    rm.presence({n:myName,tm:myTeam,ic:PF?PF.ic:'',ti:PF?PF.ti:''}).catch(()=>{});
   }
   joining=false; $('#bJoin').disabled=false;
   rm.onEvent(onEvent);
@@ -848,7 +908,7 @@ $('#bStart').onclick=()=>{
   startGame(lobMode,seats,lobMode==='team'&&RL.tm==='s'); hudKey=''; screen('game');
 };
 $('#bLeave').onclick=()=>leave();
-$('#bAgain').onclick=()=>{if(G&&(role==='local'||role==='host')){const s=role==='host'?G.s.filter(x=>ord.includes(x[0])):G.s;if(G.m==='team'&&s.length!==4||s.length<2){backToLobby();return;}const keep=G.m==='team'&&G.r&&G.r.tm==='s';startGame(G.m,G.s.map((q,i)=>[q[0],q[1],i%2]).filter(q=>s.some(x=>x[0]===q[0])),keep);hudKey='';}};
+$('#bAgain').onclick=()=>{if(G&&(role==='local'||role==='host')){const s=role==='host'?G.s.filter(x=>ord.includes(x[0])):G.s;if(G.m==='team'&&s.length!==4||s.length<2){backToLobby();return;}const keep=G.m==='team'&&G.r&&G.r.tm==='s';startGame(G.m,G.s.map((q,i)=>[q[0],q[1],i%2,q[2],q[3]]).filter(q=>s.some(x=>x[0]===q[0])),keep);hudKey='';}};
 $('#bBack').onclick=()=>{if(role==='client')leave();else if(role==='local'){leave();}else backToLobby();};
 function backToLobby(){G=null;showOver(false);lobKey='';screen('lobby');renderLobby();}
 function rejoin(msg){
@@ -922,18 +982,19 @@ function buildStamps(){
 const stampImg=i=>SIMG[i]||'';
 let lastStamp=0, lastChat=0, danOff=false;
 try{danOff=localStorage.getItem('nt-dan')==='off';}catch(e){}
+function peerAvAny(id){if(G&&Array.isArray(G.s)){const q=G.s.find(x=>x[0]===id);if(q)return [q[2]||'',q[3]||''];}const hp=role==='client'&&hostPeer(),lo=hp&&hp.presence.lob&&hp.presence.lob.o;if(Array.isArray(lo)){const q=lo.find(x=>Array.isArray(x)&&x[0]===id);if(q)return [q[3]||'',q[4]||''];}return peerAv(id);}
 function nameOf(id){if(id===myId)return myName;if(CPUN[id])return CPUN[id];
   if(G&&Array.isArray(G.s)){const q=G.s.find(x=>x[0]===id);if(q)return String(q[1]).slice(0,8);}
   const hp=role==='client'&&hostPeer(), lo=hp&&hp.presence.lob&&hp.presence.lob.o; // 参加者の名前はホストの一覧から
   if(Array.isArray(lo)){const q=lo.find(x=>Array.isArray(x)&&x[0]===id);if(q)return String(q[1]).slice(0,8);}const p=rm&&rm.peers().find(q=>q.peer===id);return p&&typeof p.presence.n==='string'?p.presence.n.slice(0,8):'だれか';}
 function onEvent(m){
-  if(m.topic==='stamp'){const i=m.data&&m.data.s;if(Number.isInteger(i)&&i>=0&&i<STAMPS.length)showStamp(nameOf(m.from),i);}
+  if(m.topic==='stamp'){const i=m.data&&m.data.s;if(Number.isInteger(i)&&i>=0&&i<STAMPS.length)showStamp(nameOf(m.from),i,m.from);}
   if(m.topic==='chat'){const t=m.data&&m.data.t;if(typeof t==='string'&&t.trim())danmaku(t.trim().slice(0,20),m.from===myId);}
 }
-function showStamp(who,i){
+function showStamp(who,i,from){
   const box=$('#sbox'), d=document.createElement('div'); d.className='sb';
   const im=new Image(); im.src=SIMG[i]; im.alt=''; const t=document.createElement('div');
-  const n=document.createElement('small'); n.textContent=who; t.append(n,document.createTextNode(STAMPS[i][1]));
+  const n=document.createElement('small'); n.textContent=who; const av=from!==undefined?avHTML(peerAvAny(from)[0],'sm'):''; if(av)n.insertAdjacentHTML('afterbegin',av+' '); t.append(n,document.createTextNode(STAMPS[i][1]));
   d.append(im,t); box.append(d); while(box.children.length>3)box.firstChild.remove();
   setTimeout(()=>d.remove(),2200);
 }
@@ -950,7 +1011,7 @@ function danmaku(text,mine){
 }
 function sendStamp(i){
   if(!rm||chatLocked()||performance.now()-lastStamp<1000)return; lastStamp=performance.now();
-  rm.emit('stamp',{s:i}); closeStamp();
+  rm.emit('stamp',{s:i}); closeStamp(); if(PF&&role!=='local'){PF.st.sp++;if(checkTitles(false))showNewTitles();saveProf();}
 }
 const chatLocked=()=>role!=='local'&&G&&G.ph==='aim'&&myTurn(); // 自分の番はチャットもスタンプもなし
 // スタンプ一覧・チャット欄の外側をタップしたら閉じる（下のボタンは反応しない）
@@ -979,7 +1040,7 @@ $('#chatX').onclick=closeChat;
 $('#chat').addEventListener('submit',e=>{
   e.preventDefault(); const t=$('#chatIn').value.trim().slice(0,20);
   if(!t||!rm||chatLocked()||performance.now()-lastChat<800)return; lastChat=performance.now();
-  rm.emit('chat',{t}); $('#chatIn').value=''; closeChat(); // 送ったら入力欄を閉じる
+  rm.emit('chat',{t}); $('#chatIn').value=''; closeChat(); if(PF&&role!=='local'){PF.st.ch++;if(checkTitles(false))showNewTitles();saveProf();} // 送ったら入力欄を閉じる
 });
 $('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')closeChat();});
 $('#chatIn').addEventListener('blur',()=>{scrollTo(0,0);setTimeout(resize,300);});
@@ -1034,6 +1095,212 @@ setInterval(()=>{
   else rm.emit('chat',{t:CPHR[Math.floor(Math.random()*CPHR.length)]},who);
 },2500);
 
+/* ===== 自分のデータ（ID）・称号・アイコン ===== */
+// Firebase（Firestore）の設定。Muse から届いたら入れる。null のあいだは、この端末だけに保存
+const FB=null;
+const MASU=k=>k>=2&&k!==10&&k<16, FUJI=k=>k===10; // 升谷のピース・藤居のピース（IMAGES の並び順）
+const IDCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>IDCH[b%32]).join('');
+const PKEY=TEST?'nt-prof-test':'nt-prof';
+// 称号：g=グループ、c=条件（数えるもの）。ev=1 は試合中の出来事で取るもの
+const TITLES=[
+ {id:'p1',g:'あそんだ',n:'はじめの一歩',d:'1回あそぶ',c:s=>s.g>=1},
+ {id:'p30',g:'あそんだ',n:'常連',d:'30回あそぶ',c:s=>s.g>=30},
+ {id:'p100',g:'あそんだ',n:'住人',d:'100回あそぶ',c:s=>s.g>=100},
+ {id:'p300',g:'あそんだ',n:'ここに住んでる',d:'300回あそぶ',c:s=>s.g>=300},
+ {id:'w1',g:'勝ち',n:'初勝利',d:'1回勝つ',c:s=>s.w>=1},
+ {id:'w10',g:'勝ち',n:'勝ちグセ',d:'10回勝つ',c:s=>s.w>=10},
+ {id:'w30',g:'勝ち',n:'強者',d:'30回勝つ',c:s=>s.w>=30},
+ {id:'w100',g:'勝ち',n:'覇者',d:'100回勝つ',c:s=>s.w>=100},
+ {id:'s2',g:'連勝',n:'2連勝',d:'2回続けて勝つ',c:s=>s.wsm>=2},
+ {id:'s3',g:'連勝',n:'3連勝',d:'3回続けて勝つ',c:s=>s.wsm>=3},
+ {id:'s5',g:'連勝',n:'5連勝',d:'5回続けて勝つ',c:s=>s.wsm>=5},
+ {id:'s10',g:'連勝',n:'止められない',d:'10回続けて勝つ',c:s=>s.wsm>=10},
+ {id:'h2',g:'高さ',n:'2mタワー',d:'2m積む',c:s=>s.b>=200},
+ {id:'h3',g:'高さ',n:'3mタワー',d:'3m積む',c:s=>s.b>=300},
+ {id:'h4',g:'高さ',n:'4mタワー',d:'4m積む',c:s=>s.b>=400},
+ {id:'h5',g:'高さ',n:'雲の上',d:'5m積む',c:s=>s.b>=500},
+ {id:'h7',g:'高さ',n:'宇宙',d:'7m積む',c:s=>s.b>=700},
+ {id:'n100',g:'置いた数',n:'積み職人',d:'通算100個置く',c:s=>s.pc>=100},
+ {id:'n500',g:'置いた数',n:'積みの鬼',d:'通算500個置く',c:s=>s.pc>=500},
+ {id:'nt',g:'置いた数',n:'粘り腰',d:'1試合で自分が8個置いて、自分は崩さない',ev:1},
+ {id:'k5',g:'ストック',n:'ストック職人',d:'1試合でストックを5回使う',ev:1},
+ {id:'k100',g:'ストック',n:'ストック中毒',d:'ストックを通算100回使う',c:s=>s.sk>=100},
+ {id:'k0',g:'ストック',n:'ストックなんていらない',d:'ストックを使わずに10回勝つ',c:s=>s.nsw>=10},
+ {id:'c10',g:'チーム戦',n:'名コンビ',d:'2:2で10回勝つ',c:s=>s.tw>=10},
+ {id:'c5',g:'チーム戦',n:'救世主',d:'2:2で、自分が置いた直後に相手が崩す、を5回',c:s=>s.sv>=5},
+ {id:'st',g:'おしゃべり',n:'スタンプ好き',d:'スタンプを通算100回送る',c:s=>s.sp>=100},
+ {id:'ch',g:'おしゃべり',n:'おしゃべり',d:'チャットを通算50回送る',c:s=>s.ch>=50},
+ {id:'x10',g:'ネタ',n:'戦犯常習',d:'通算10回崩す',c:s=>s.kl>=10},
+ {id:'x1',g:'ネタ',n:'一発退場',d:'1個目で崩す',ev:1},
+ {id:'xg',g:'ネタ',n:'ギリギリ職人',d:'残り1秒で落とす',ev:1},
+ {id:'m1',g:'升谷',n:'升谷に選ばれし者',d:'自分の番で升谷が25回続けて出る（ストックを使う前）',c:s=>s.msm>=25},
+ {id:'m2',g:'升谷',n:'升谷マスター',d:'升谷を通算1000個置く',c:s=>s.mp>=1000},
+ {id:'m3',g:'升谷',n:'升谷タワー',d:'タワーが全部升谷のまま15個以上になる',ev:1},
+ {id:'m4',g:'升谷',n:'升谷キラー',d:'自分が升谷を置いた直後に次の人が崩す、を通算100回',c:s=>s.mk>=100},
+ {id:'m5',g:'升谷',n:'升谷を超えし者',d:'自分が置いた升谷が一番上のまま5mになる',ev:1},
+ {id:'m6',g:'升谷',n:'升谷アレルギー',d:'1試合で自分の番（3回以上）に一度も升谷が出ない',ev:1},
+ {id:'m7',g:'升谷',n:'真・升谷',d:'ほかの升谷の称号を全部とる',c:(s,t)=>['m1','m2','m3','m4','m5','m6'].every(i=>t.includes(i))},
+ {id:'f1',g:'藤居',n:'藤居の友',d:'藤居を通算10個置く',c:s=>s.fp>=10},
+ {id:'f2',g:'藤居',n:'藤居ふたたび',d:'自分の番で藤居が2回続けて出る',c:s=>s.fsm>=2},
+ {id:'f3',g:'藤居',n:'藤居まつり',d:'タワーに藤居が3個以上入る',ev:1},
+];
+const TT=Object.fromEntries(TITLES.map(t=>[t.id,t]));
+// アイコン：e=絵文字（最初から使える）、k=ピースの顔（u の称号で解放）
+const ICONS=[
+ {id:'e0',e:'⭐',bg:'#ffcf3d'},{id:'e1',e:'❤️',bg:'#ff9bb0'},{id:'e2',e:'🌙',bg:'#5b4a9c'},{id:'e3',e:'⚡',bg:'#3aa0ff'},
+ {id:'e4',e:'💧',bg:'#8fd3ff'},{id:'e5',e:'🎵',bg:'#2ec4a6'},{id:'e6',e:'🌸',bg:'#ffd6e4'},{id:'e7',e:'😊',bg:'#ffe08a'},
+ {id:'k0',k:0},{id:'k1',k:1},
+ {id:'k2',k:2,u:['w1']},{id:'k3',k:3,u:['p30']},{id:'k4',k:4,u:['s3']},{id:'k5',k:5,u:['h2']},{id:'k6',k:6,u:['h3']},
+ {id:'k7',k:7,u:['w10']},{id:'k8',k:8,u:['n100']},{id:'k9',k:9,u:['k5']},{id:'k10',k:10,u:['f1','f2','f3']},
+ {id:'k11',k:11,u:['m4']},{id:'k12',k:12,u:['m3']},{id:'k13',k:13,u:['m1']},{id:'k14',k:14,u:['m2']},{id:'k15',k:15,u:['m7']},
+];
+const IC=Object.fromEntries(ICONS.map(i=>[i.id,i]));
+const HEAD=[[.528,.499,.343],[.496,.498,.472],[.501,.429,.337],[.51,.4,.34],[.511,.427,.328],[.494,.159,.11],[.579,.202,.11],[.472,.247,.11],[.516,.209,.11],[.462,.211,.11],[.439,.42,.31],[.438,.195,.11],[.511,.135,.11],[.538,.164,.11],[.62,.115,.105],[.596,.173,.11]];
+const ICIMG=[];
+function buildIcons(){ // ピースの顔を丸く切り抜いたアイコン
+  KINDS.forEach((K,k)=>{const h=HEAD[k];if(!h)return;const iw=K.img.width,ih=K.img.height,S=h[2]*Math.max(iw,ih)*2;
+    const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
+    x.beginPath();x.arc(48,48,48,0,7);x.closePath();x.clip();x.fillStyle='#fff3dc';x.fillRect(0,0,96,96);
+    x.drawImage(K.img,h[0]*iw-S/2,h[1]*ih-S/2,S,S,0,0,96,96);ICIMG[k]=c.toDataURL('image/png');});
+}
+const icUnlocked=(i,tt)=>!i.u||i.u.some(t=>tt.includes(t));
+function avHTML(ic,cls=''){ // アイコン1つ（知らない番号は出さない）
+  const i=IC[ic]; if(!i)return '';
+  if(i.e)return `<b class="av ${cls}" style="background:${i.bg}" aria-hidden="true">${i.e}</b>`;
+  return ICIMG[i.k]?`<img class="av ${cls}" src="${ICIMG[i.k]}" alt="">`:'';
+}
+const tiName=ti=>TT[ti]?TT[ti].n:'';
+
+// ---- 自分のデータ ----
+const ST0={g:0,w:0,b:0,ws:0,wsm:0,pc:0,mp:0,fp:0,sk:0,kl:0,tw:0,sv:0,mk:0,msr:0,msm:0,fsr:0,fsm:0,nsw:0,sp:0,ch:0,rv:0};
+var PF=null; // var：上のほうの関数から先に呼ばれても大丈夫なように
+function loadProf(){
+  let p=null; try{p=JSON.parse(localStorage.getItem(PKEY)||'null');}catch(e){}
+  if(!p||typeof p.id!=='string'){
+    p={id:newId(),n:'',st:{...ST0},tt:[],ti:'',ic:'e0',ua:Date.now()};
+    // 前の戦績（名前ごと）があれば引き継ぐ
+    try{const nmv=localStorage.getItem('nt-name')||'';const o=(JSON.parse(localStorage.getItem(SKEY)||'{}')||{})[nmv];if(o){p.st.g=o.g|0;p.st.w=o.w|0;p.st.b=o.b|0;}p.n=nmv;}catch(e){}
+  }
+  p.st={...ST0,...p.st}; p.tt=Array.isArray(p.tt)?p.tt.filter(t=>TT[t]):[];
+  PF=p; checkTitles(true); saveProf(false);
+}
+function saveProf(sync=true){PF.ua=Date.now();try{localStorage.setItem(PKEY,JSON.stringify(PF));}catch(e){}if(sync)syncSoon();}
+let newTitles=[];
+function earn(id){if(!PF||!TT[id]||PF.tt.includes(id))return false;PF.tt.push(id);newTitles.push(id);return true;}
+function checkTitles(quiet){
+  let got=false;
+  for(let k=0;k<2;k++)for(const t of TITLES)if(t.c&&!PF.tt.includes(t.id)&&t.c(PF.st,PF.tt)){if(quiet)PF.tt.push(t.id);else earn(t.id);got=true;}
+  return got;
+}
+function showNewTitles(){ // 取った称号を順番に知らせる
+  if(!newTitles.length)return; const id=newTitles.shift(); toast('称号ゲット！『'+TT[id].n+'』'); profUI();
+  if(newTitles.length)setTimeout(showNewTitles,1800);
+}
+
+// ---- クラウド（Firestore）と同期 ----
+const fbUrl=id=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/players/${id}?key=${FB.apiKey}`;
+function toFs(p){const st={};for(const k in ST0)st[k]={integerValue:String(p.st[k]|0)};
+  return {fields:{n:{stringValue:String(p.n||'').slice(0,8)},st:{mapValue:{fields:st}},tt:{arrayValue:{values:p.tt.map(t=>({stringValue:t}))}},ti:{stringValue:p.ti||''},ic:{stringValue:p.ic||''},ua:{integerValue:String(p.ua|0)}}};}
+function fromFs(d){const f=d&&d.fields;if(!f)return null;const st={...ST0};const sf=f.st&&f.st.mapValue&&f.st.mapValue.fields||{};for(const k in ST0)if(sf[k])st[k]=+sf[k].integerValue||0;
+  return {n:f.n?f.n.stringValue:'',st,tt:(f.tt&&f.tt.arrayValue&&f.tt.arrayValue.values||[]).map(v=>v.stringValue).filter(t=>TT[t]),ti:f.ti?f.ti.stringValue:'',ic:f.ic?f.ic.stringValue:'',ua:f.ua?+f.ua.integerValue:0};}
+function mergeProf(a,b){ // 2つの端末の記録を合わせる：称号は両方、数は多いほう（リセットした側を優先）
+  if(!b)return a; const o={...a};
+  if((a.st.rv|0)!==(b.st.rv|0))o.st={...((a.st.rv|0)>(b.st.rv|0)?a.st:b.st)};
+  else{o.st={...a.st};for(const k in ST0)o.st[k]=Math.max(a.st[k]|0,b.st[k]|0);}
+  o.tt=[...new Set([...a.tt,...b.tt])];
+  const nb=(b.ua|0)>(a.ua|0); if(nb){o.n=b.n||a.n;o.ti=b.ti;o.ic=b.ic;} o.ua=Math.max(a.ua|0,b.ua|0); return o;
+}
+let syncState=FB&&!TEST?'つないでいます…':'この端末に保存', syncBusy=null, syncT=0;
+async function fbGet(id){const r=await fetch(fbUrl(id));if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return fromFs(await r.json());}
+async function fbPut(p){const r=await fetch(fbUrl(p.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(toFs(p))});if(!r.ok)throw new Error(r.status);}
+async function syncNow(){
+  if(!FB||TEST||!PF)return;
+  if(syncBusy)return syncBusy;
+  syncBusy=(async()=>{try{
+    const remote=await fbGet(PF.id); const m=mergeProf(PF,remote);
+    if(remote&&m.n&&m.n!==PF.n&&!nm.value.trim()){nm.value=m.n;}
+    const before=JSON.stringify(PF); PF={...m,id:PF.id}; checkTitles(false);
+    try{localStorage.setItem(PKEY,JSON.stringify(PF));}catch(e){}
+    if(!remote||JSON.stringify(toFs(PF))!==JSON.stringify(toFs({...remote,id:PF.id})))await fbPut(PF);
+    syncState='クラウドに保存ずみ'; if(before!==JSON.stringify(PF)){showStat();showNewTitles();}
+  }catch(e){syncState='いまはこの端末だけに保存（あとで自動で送ります）';}
+  finally{syncBusy=null;profUI();}})();
+  return syncBusy;
+}
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,800);}
+addEventListener('online',syncSoon);
+
+// ---- 試合の記録 ----
+let GT={gid:''}; // この試合での自分の出来事
+function trackTurn(){ // 番が変わるたびに（自分の番の最初のピース・タワーの中身）
+  if(!G||!PF||role==='local')return; const mi=G.s.findIndex(q=>q[0]===myId); if(mi<0)return;
+  if(GT.gid!==G.gid)GT={gid:G.gid,init:[]};
+  let got=false;
+  if(G.ph==='aim'&&G.cur===mi){const k=G.h[0];GT.init.push(k);
+    PF.st.msr=MASU(k)?PF.st.msr+1:0;PF.st.msm=Math.max(PF.st.msm,PF.st.msr);
+    PF.st.fsr=FUJI(k)?PF.st.fsr+1:0;PF.st.fsm=Math.max(PF.st.fsm,PF.st.fsr);}
+  const ks=(G.p||[]).map(q=>q[0]);
+  if(ks.length>=15&&ks.every(MASU))got=earn('m3')||got;
+  if(ks.filter(FUJI).length>=3)got=earn('f3')||got;
+  const dh=G.dh||[], last=dh[dh.length-1];
+  if(last&&last[0]===mi&&MASU(last[1])&&G.p.length){ // 一番上が自分の置いた升谷で5m
+    const top=G.p.reduce((a,q)=>q[2]-shape(q[0],sz()).r<a[2]-shape(a[0],sz()).r?q:a,G.p[0]);
+    if(top[4]===G.p[G.p.length-1][4]&&Math.round(PL.y-PL.h/2-towerTop(G.p))>=500)got=earn('m5')||got;}
+  if(checkTitles(false)||got){saveProf();showNewTitles();}
+}
+function recordProf(){ // 試合が終わったとき
+  if(!PF||role==='local')return; const mi=G.s.findIndex(q=>q[0]===myId); if(mi<0)return;
+  const s=PF.st, dh=G.dh||[], ls=G.ls||[], mine=dh.filter(d=>d[0]===mi), sk=(G.sk||[])[mi]|0;
+  const win=G.m==='team'?mi%2===G.wt:mi===G.wi;
+  s.g++; if(win){s.w++;s.ws++;s.wsm=Math.max(s.wsm,s.ws);if(G.m==='team')s.tw++;if(!sk)s.nsw++;}else s.ws=0;
+  s.b=Math.max(s.b,G.mh||0); s.pc+=mine.length; s.mp+=mine.filter(d=>MASU(d[1])).length; s.fp+=mine.filter(d=>FUJI(d[1])).length; s.sk+=sk;
+  const lost=ls.some(l=>l[0]===mi);
+  for(const l of ls){if(l[0]===mi)s.kl++; if(l[1]===mi&&l[0]!==mi){if(MASU(l[2]))s.mk++; if(G.m==='team'&&l[0]%2!==mi%2)s.sv++;}}
+  if(sk>=5)earn('k5');
+  if(lost&&mine.length===1)earn('x1');
+  if(mine.some(d=>d[2]===1))earn('xg');
+  if(mine.length>=8&&!lost)earn('nt');
+  if(GT.gid===G.gid&&GT.init.length>=3&&!GT.init.some(MASU))earn('m6');
+  checkTitles(false); saveProf(); showStat(); setTimeout(showNewTitles,1300);
+}
+
+// ---- 画面：称号・アイコン ----
+function profUI(){
+  if(!PF)return;
+  const tl=tiName(PF.ti);
+  $('#meBtn').innerHTML=avHTML(PF.ic,'big')+`<span>称号・アイコン${tl?'<small>『'+esc(tl)+'』</small>':''}</span>`;
+  if(!$('#prof').classList.contains('on'))return;
+  $('#pfMe').innerHTML=avHTML(PF.ic,'big')+`<div><b>${esc(nm.value.trim()||PF.n||'なまえ未設定')}</b><small>${tl?'『'+esc(tl)+'』':'称号なし'}</small></div>`;
+  $('#pfId').textContent=PF.id; $('#pfSync').textContent=TEST?'テスト用の記録（本番とは別）':syncState;
+  $('#pfIcons').innerHTML=ICONS.map(i=>{const ok=icUnlocked(i,PF.tt);const by=i.u?i.u.map(t=>TT[t].n).join(' か '):'';
+    return `<button class="icb${PF.ic===i.id?' sel':''}" data-ic="${i.id}" ${ok?'':'disabled'} aria-label="${ok?'アイコン':'まだ使えない：'+esc(by)+' で解放'}">${ok?avHTML(i.id):'<b class="av lock">🔒</b>'}${ok?'':'<small>'+esc(by)+'</small>'}</button>`;}).join('');
+  let h='', g='';
+  $('#pfCount').textContent=PF.tt.length+' / '+TITLES.length;
+  h+=`<button class="tib${PF.ti?'':' sel'}" data-ti="">称号なし</button>`;
+  for(const t of TITLES){if(t.g!==g){g=t.g;h+=`<div class="tig">${esc(g)}</div>`;}
+    const ok=PF.tt.includes(t.id);h+=`<button class="tib${PF.ti===t.id?' sel':''}" data-ti="${t.id}" ${ok?'':'disabled'}><b>${ok?'':'🔒 '}${esc(t.n)}</b><small>${esc(t.d)}</small></button>`;}
+  $('#pfTitles').innerHTML=h;
+}
+$('#pfIcons').addEventListener('click',e=>{const b=e.target.closest('button[data-ic]');if(!b||b.disabled)return;PF.ic=b.dataset.ic;saveProf();profUI();});
+$('#pfTitles').addEventListener('click',e=>{const b=e.target.closest('button[data-ti]');if(!b||b.disabled)return;PF.ti=b.dataset.ti;saveProf();profUI();});
+$('#meBtn').onclick=()=>{screen('prof');$('#pfIn').value='';swArm=0;$('#pfSw').textContent='このIDにする';$('#pfMsg').textContent='';profUI();};
+$('#pfBack').onclick=()=>{screen('home');profUI();};
+$('#pfCopy').onclick=async()=>{try{await navigator.clipboard.writeText(PF.id);toast('IDをコピーしました');}catch(e){toast('ID：'+PF.id);}};
+let swArm=0;
+$('#pfSw').onclick=async()=>{ // 別の端末で使っていたIDにする（この端末の記録は合わせる）
+  const id=$('#pfIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(id.length!==6||[...id].some(c=>!IDCH.includes(c))){$('#pfMsg').textContent='IDは6文字です（例：K7Q2M9）';return;}
+  if(id===PF.id){$('#pfMsg').textContent='いまのIDと同じです';return;}
+  if(!FB||TEST){$('#pfMsg').textContent='まだクラウドの準備中なので、IDの切りかえはできません';return;}
+  if(!swArm){swArm=1;$('#pfSw').textContent='もう一度押すと切りかえ';$('#pfMsg').textContent='この端末の記録は、そのIDの記録に合わせて1つになります';return;}
+  swArm=0;$('#pfSw').textContent='このIDにする';$('#pfMsg').textContent='さがしています…';
+  try{const r=await fbGet(id);if(!r){$('#pfMsg').textContent='そのIDは見つかりませんでした';return;}
+    PF=mergeProf({...PF,id},r);PF.id=id;if(r.n){nm.value=r.n;try{localStorage.setItem('nt-name',r.n);}catch(e){}}
+    checkTitles(false);saveProf(false);await fbPut(PF);syncState='クラウドに保存ずみ';$('#pfMsg').textContent='切りかえました';showStat();profUI();showNewTitles();
+  }catch(e){$('#pfMsg').textContent='つながりませんでした。あとでもう一度ためしてね';}
+};
+
 /* ===== ループ ===== */
 window.__g=()=>G&&({h:G.h[0],nx:G.nx,st:G.st?G.st[G.cur]:null,cur:G.cur}); // 確認用
 if(TEST||DEBUG)window.__sim=(k,n=600)=>{ // 確認用：台の真ん中に角度0で置いて、どこまで動くか
@@ -1055,7 +1322,7 @@ function frame(t){
 }
 unlock().then(ok=>{
   if(!ok){screen('lock');return;}
-  screen('home'); loadKinds().then(()=>{buildStamps();world();requestAnimationFrame(frame);connect();});
+  screen('home'); loadKinds().then(()=>{buildStamps();buildIcons();loadProf();profUI();showStat();syncNow();world();requestAnimationFrame(frame);connect();});
 });
 }
 </script>
