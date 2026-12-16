@@ -1127,12 +1127,12 @@ function watchIce(c,tag){ // c: DataConnection。ICEの状態と、自分側の�
     pc.addEventListener('iceconnectionstatechange',()=>{info.st=pc.iceConnectionState;});};
   hook(); return info;
 }
-const diagTxt=i=>'ICE:'+i.st+' / 候補:'+([...i.ty].join(',')||'なし')+' / 中継:'+(TURN.length?'あり':'なし');
+const diagTxt=i=>'ICE:'+i.st+' / 候補:'+([...i.ty].join(',')||'なし')+' / 中継:'+(!TURN.length?'なし':i.ty.has('relay')?'あり':'つながらず');
 function peerRoom(){ // ログイン不要：ブラウザ同士を直接つなぐ（PeerJS）
-  const ICE={config:{iceServers:[...TURN,{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+  const ICE=()=>({config:{iceServers:[...TURN,{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:global.stun.twilio.com:3478'}]}}); // 参加するたびに作る（中継の合言葉は参加の直前に読むので）
   return {join:(name,asHost)=>new Promise((res,rej)=>{
     const others=new Map(), conns=new Map(); let mine={}, me='', closed=false, hostId='nottower-'+ROOMKEY+'-'+name;
-    const pk=asHost?new Peer(hostId,ICE):new Peer(ICE);
+    const pk=asHost?new Peer(hostId,ICE()):new Peer(ICE());
     const hb=setInterval(()=>send({t:'p',p:mine}),1500); // 生存確認
     const send=m=>{for(const c of conns.values())if(c.open)try{c.send(m);}catch(e){}};
     const lis=new Set(), deliver=m=>lis.forEach(f=>{try{f(m);}catch(e){}});
