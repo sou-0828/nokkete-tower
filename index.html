@@ -1035,21 +1035,42 @@ async function autoJoin(tries=0,slot=1){
   if(joining&&tries===0&&slot===1)return; joining=true;
   myName=getName(); code='lobby'+(slot>1?slot:''); $('#bJoin').disabled=true; $('#bJoin').textContent='つないでいます…';
   if(tries===0&&slot===1&&!TEST)toast('つないでいます…');
+  await loadTurn();
+  // 部屋1に入ろうとするとき、予備の部屋2・3にもう人がいないか同時にのぞく。いればそっちへ（部屋が分かれないように）
+  const t0=Date.now(), probes=(slot===1&&!TEST)?[2,3].map(n=>room.join('lobby'+n,false).then(r=>({r,n}),()=>null)):[];
+  let used=null;
+  const found=async()=>{ if(!probes.length)return null;
+    const ms=Math.max(0,4500-(Date.now()-t0));
+    used=await Promise.race([Promise.all(probes.map(p=>p.then(v=>{if(v)throw v;return null;}))).then(()=>null,v=>v),new Promise(r=>setTimeout(()=>r(null),ms))]);
+    return used; };
+  const tidy=()=>probes.forEach(p=>p.then(v=>{if(v&&v!==used)v.r.leave().catch(()=>{});})); // 使わなかった「のぞき」は閉じる
+  const asClient=(r,c)=>{rm=r;code=c;role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
+    rm.presence({n:myName,tm:myTeam,ic:PF?myIc():'',ti:PF?PF.ti:''}).catch(()=>{});};
   try{
     rm=TEST?soloRoom():await room.join(code,true);
-    role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
-    rm.presence({n:myName,host:code,lob:{m:lobMode,r:RL,o:[]},g:null}).catch(()=>{});
-    if(slot>1&&DIAG.last)setTimeout(()=>toast('部屋'+slot+'を作りました。'+DIAG.last),300);
-  }catch(e){
-    if(!(e&&e.type==='unavailable-id'))return retry(tries,slot); // サーバーにつながらない → 少し待ってもう一度
-    try{rm=await room.join(code,false);}
-    catch(e2){ // 部屋はあるのにホストが返事をしない → 次の部屋へ
-      if(slot<SLOTS)return autoJoin(tries,slot+1);
-      return retry(tries,1);
+    const f=await found();
+    if(f){rm.leave().catch(()=>{}); asClient(f.r,'lobby'+f.n);}
+    else{
+      role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
+      rm.presence({n:myName,host:code,lob:{m:lobMode,r:RL,o:[]},g:null}).catch(()=>{});
+      if(slot>1&&DIAG.last)setTimeout(()=>toast('部屋'+slot+'を作りました。'+DIAG.last),300);
     }
-    role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
-    rm.presence({n:myName,tm:myTeam,ic:PF?myIc():'',ti:PF?PF.ti:''}).catch(()=>{});
+  }catch(e){
+    rm=null;
+    if(!(e&&e.type==='unavailable-id')){ // サーバーにつながらない → のぞきで見つかればそこへ、だめなら少し待ってもう一度
+      const f=await found(); tidy(); if(f)asClient(f.r,'lobby'+f.n); else return retry(tries,slot);
+    } else {
+      let r=null; try{r=await room.join(code,false);}catch(e2){}
+      if(r)asClient(r,code); // ここのホストにつながった（のぞきは最後に閉じる）
+      else{ // 部屋はあるのにホストが返事をしない → のぞきで見つかればそこ、なければ次の部屋へ
+        const f=await found(); tidy();
+        if(f)asClient(f.r,'lobby'+f.n);
+        else if(slot<SLOTS){joining=true;return autoJoin(tries,slot+1);}
+        else return retry(tries,1);
+      }
+    }
   }
+  tidy();
   joining=false; $('#bJoin').disabled=false; $('#bJoin').textContent='参加する';
   rm.onEvent(onEvent);
   screen('lobby'); renderLobby();
@@ -1087,6 +1108,16 @@ function leave(msg){
 }
 
 /* ===== オンライン接続 ===== */
+// 中継サーバー（TURN）。直接つながれない回線でも、Cloudflareを通してつなぐ。Workerの /turn から短い期限の合言葉をもらう
+let TURN=[], turnAt=0;
+async function loadTurn(){
+  if(TEST||Date.now()-turnAt<6*3600e3)return; // 6時間はそのまま使う（合言葉は24時間有効）
+  try{const ac=new AbortController();setTimeout(()=>ac.abort(),3000);
+    const r=await fetch(FB.replace(/\/players\/?$/,'')+'/turn',{signal:ac.signal});
+    if(r.ok){const j=await r.json();const l=(j&&j.iceServers);const a=Array.isArray(l)?l:l?[l]:[];
+      if(a.length){TURN=a.filter(x=>x&&x.urls);turnAt=Date.now();}}
+  }catch(e){} // なければ今まで通り直接だけでつなぐ
+}
 // 通信の診断。つながらなかったとき、どこで止まったかを画面に小さく出す
 const DIAG={in:0,inOk:0,inFail:0,last:''};
 function watchIce(c,tag){ // c: DataConnection。ICEの状態と、自分側の候補の種類を集める
@@ -1096,9 +1127,9 @@ function watchIce(c,tag){ // c: DataConnection。ICEの状態と、自分側の�
     pc.addEventListener('iceconnectionstatechange',()=>{info.st=pc.iceConnectionState;});};
   hook(); return info;
 }
-const diagTxt=i=>'ICE:'+i.st+' / 候補:'+([...i.ty].join(',')||'なし');
+const diagTxt=i=>'ICE:'+i.st+' / 候補:'+([...i.ty].join(',')||'なし')+' / 中継:'+(TURN.length?'あり':'なし');
 function peerRoom(){ // ログイン不要：ブラウザ同士を直接つなぐ（PeerJS）
-  const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+  const ICE={config:{iceServers:[...TURN,{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:global.stun.twilio.com:3478'}]}};
   return {join:(name,asHost)=>new Promise((res,rej)=>{
     const others=new Map(), conns=new Map(); let mine={}, me='', closed=false, hostId='nottower-'+ROOMKEY+'-'+name;
     const pk=asHost?new Peer(hostId,ICE):new Peer(ICE);
