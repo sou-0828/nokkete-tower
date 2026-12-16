@@ -1029,28 +1029,34 @@ document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{
 
 // リンクを開いた人は全員同じ部屋へ。最初に来た人がホストになる
 let joining=false;
-async function autoJoin(tries=0){
-  if(joining&&tries===0)return; joining=true;
-  myName=getName(); code='lobby'; $('#bJoin').disabled=true;
-  if(tries===0&&!TEST)toast('つないでいます…');
+// 部屋は lobby → lobby2 → lobby3。前のホストの端末が裏で止まって返事をしないときは、次の部屋へみんなで移る
+const SLOTS=3;
+async function autoJoin(tries=0,slot=1){
+  if(joining&&tries===0&&slot===1)return; joining=true;
+  myName=getName(); code='lobby'+(slot>1?slot:''); $('#bJoin').disabled=true; $('#bJoin').textContent='つないでいます…';
+  if(tries===0&&slot===1&&!TEST)toast('つないでいます…');
   try{
     rm=TEST?soloRoom():await room.join(code,true);
     role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
     rm.presence({n:myName,host:code,lob:{m:lobMode,r:RL,o:[]},g:null}).catch(()=>{});
   }catch(e){
-    if(!(e&&e.type==='unavailable-id')){return retry(tries);}
-    try{rm=await room.join(code,false);}catch(e2){return retry(tries);}
+    if(!(e&&e.type==='unavailable-id'))return retry(tries,slot); // サーバーにつながらない → 少し待ってもう一度
+    try{rm=await room.join(code,false);}
+    catch(e2){ // 部屋はあるのにホストが返事をしない → 次の部屋へ
+      if(slot<SLOTS)return autoJoin(tries,slot+1);
+      return retry(tries,1);
+    }
     role='client'; G=null; hostSeen=false; joinAt=performance.now(); lobKey=''; lastSend='';
     rm.presence({n:myName,tm:myTeam,ic:PF?myIc():'',ti:PF?PF.ti:''}).catch(()=>{});
   }
-  joining=false; $('#bJoin').disabled=false;
+  joining=false; $('#bJoin').disabled=false; $('#bJoin').textContent='参加する';
   rm.onEvent(onEvent);
   screen('lobby'); renderLobby();
 }
-function retry(tries){
+function retry(tries,slot=1){
   rm=null;
-  if(tries<5){setTimeout(()=>autoJoin(tries+1),700+Math.random()*1500);return;}
-  joining=false; $('#bJoin').disabled=false; toast('つながりませんでした。もう一度押してね');
+  if(tries<5){$('#bJoin').textContent='つないでいます…（'+(tries+2)+'回目）';setTimeout(()=>autoJoin(tries+1,slot),700+Math.random()*1500);return;}
+  joining=false; $('#bJoin').disabled=false; $('#bJoin').textContent='参加する'; toast('つながりませんでした。もう一度押してね');
 }
 $('#bJoin').onclick=()=>autoJoin();
 showStat();
@@ -1110,9 +1116,10 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
     pk.on('open',id=>{
       me=id;
       if(asHost){pk.on('connection',wire);res(api);}
-      else{const c=pk.connect(hostId,{reliable:true});wire(c);let ok=false;c.on('open',()=>{ok=true;res(api);});setTimeout(()=>{if(!ok){pk.destroy();rej(new Error('timeout'));}},10000);}
+      else{const c=pk.connect(hostId,{reliable:true});wire(c);let ok=false;c.on('open',()=>{ok=true;res(api);});setTimeout(()=>{if(!ok){try{pk.destroy();}catch(x){}rej(Object.assign(new Error('timeout'),{type:'host-silent'}));}},7000);}
     });
     pk.on('error',e=>{if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy();}catch(x){}rej(e);}});
+    setTimeout(()=>{if(!me){try{pk.destroy();}catch(x){}rej(Object.assign(new Error('server timeout'),{type:'server-timeout'}));}},8000); // サーバーが返事をしない
     pk.on('disconnected',()=>{if(!closed)try{pk.reconnect();}catch(e){}});
   })};
 }
