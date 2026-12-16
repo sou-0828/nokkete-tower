@@ -1039,6 +1039,7 @@ async function autoJoin(tries=0,slot=1){
     rm=TEST?soloRoom():await room.join(code,true);
     role='host'; ord=TEST?['cpu1','cpu2','cpu3']:[]; G=null; lobKey=''; lastSend='';
     rm.presence({n:myName,host:code,lob:{m:lobMode,r:RL,o:[]},g:null}).catch(()=>{});
+    if(slot>1&&DIAG.last)setTimeout(()=>toast('部屋'+slot+'を作りました。'+DIAG.last),300);
   }catch(e){
     if(!(e&&e.type==='unavailable-id'))return retry(tries,slot); // サーバーにつながらない → 少し待ってもう一度
     try{rm=await room.join(code,false);}
@@ -1057,6 +1058,7 @@ function retry(tries,slot=1){
   rm=null;
   if(tries<5){$('#bJoin').textContent='つないでいます…（'+(tries+2)+'回目）';setTimeout(()=>autoJoin(tries+1,slot),700+Math.random()*1500);return;}
   joining=false; $('#bJoin').disabled=false; $('#bJoin').textContent='参加する'; toast('つながりませんでした。もう一度押してね');
+  if(DIAG.last)$('#onl').textContent='診断: '+DIAG.last;
 }
 $('#bJoin').onclick=()=>autoJoin();
 showStat();
@@ -1085,8 +1087,18 @@ function leave(msg){
 }
 
 /* ===== オンライン接続 ===== */
+// 通信の診断。つながらなかったとき、どこで止まったかを画面に小さく出す
+const DIAG={in:0,inOk:0,inFail:0,last:''};
+function watchIce(c,tag){ // c: DataConnection。ICEの状態と、自分側の候補の種類を集める
+  const info={tag,st:'new',ty:new Set()};
+  const hook=()=>{const pc=c.peerConnection;if(!pc)return setTimeout(hook,100);
+    pc.addEventListener('icecandidate',e=>{if(e.candidate&&e.candidate.type)info.ty.add(e.candidate.type);});
+    pc.addEventListener('iceconnectionstatechange',()=>{info.st=pc.iceConnectionState;});};
+  hook(); return info;
+}
+const diagTxt=i=>'ICE:'+i.st+' / 候補:'+([...i.ty].join(',')||'なし');
 function peerRoom(){ // ログイン不要：ブラウザ同士を直接つなぐ（PeerJS）
-  const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+  const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:global.stun.twilio.com:3478'}]}};
   return {join:(name,asHost)=>new Promise((res,rej)=>{
     const others=new Map(), conns=new Map(); let mine={}, me='', closed=false, hostId='nottower-'+ROOMKEY+'-'+name;
     const pk=asHost?new Peer(hostId,ICE):new Peer(ICE);
@@ -1115,8 +1127,9 @@ function peerRoom(){ // ログイン不要：ブラウザ同士を直接つな�
     };
     pk.on('open',id=>{
       me=id;
-      if(asHost){pk.on('connection',wire);res(api);}
-      else{const c=pk.connect(hostId,{reliable:true});wire(c);let ok=false;c.on('open',()=>{ok=true;res(api);});setTimeout(()=>{if(!ok){try{pk.destroy();}catch(x){}rej(Object.assign(new Error('timeout'),{type:'host-silent'}));}},7000);}
+      if(asHost){pk.on('connection',c=>{DIAG.in++;const i=watchIce(c,'in');let ok=false;c.on('open',()=>{ok=true;DIAG.inOk++;});
+        setTimeout(()=>{if(!ok){DIAG.inFail++;DIAG.last='入ろうとした人とつながれず（'+diagTxt(i)+'）';toast(DIAG.last);}},8000);wire(c);});res(api);}
+      else{const c=pk.connect(hostId,{reliable:true});const di=watchIce(c,'out');wire(c);let ok=false;c.on('open',()=>{ok=true;res(api);});setTimeout(()=>{if(!ok){DIAG.last='ホストとつながれず（'+diagTxt(di)+'）';try{pk.destroy();}catch(x){}rej(Object.assign(new Error('timeout'),{type:'host-silent'}));}},7000);}
     });
     pk.on('error',e=>{if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy();}catch(x){}rej(e);}});
     setTimeout(()=>{if(!me){try{pk.destroy();}catch(x){}rej(Object.assign(new Error('server timeout'),{type:'server-timeout'}));}},8000); // サーバーが返事をしない
