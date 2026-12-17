@@ -181,6 +181,8 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .avo .pic{display:block;width:100%;height:auto;aspect-ratio:1}
 .avo.on .pic{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
 .avch{display:block;margin:6px auto 0;min-height:30px;font-size:12px}
+.avdrag .avbtn .pic,.avdrag .avo.on .pic{outline:3px dashed var(--gold);outline-offset:3px}
+.avdrag::after{content:'';position:fixed;inset:0;border:4px dashed var(--gold);border-radius:14px;pointer-events:none;z-index:30;background:#ffd23f14}
 .avup{display:inline-grid;place-items:center;cursor:pointer}
 
 .bn{position:absolute;left:50%;top:44%;translate:-50% -50%;text-align:center;animation:bn 1.3s ease-out both;white-space:nowrap}
@@ -1083,11 +1085,20 @@ function doAct(a){
  sel.clear();rsel.clear();changed();
 }
 function setAv(a,sm){myAv=a;myAvS=sm||a;try{localStorage.setItem('dfg-av',myAv);localStorage.setItem('dfg-avs',myAvS)}catch{}troom?.presence({av:avForNet()}).catch(()=>{});avOpen=false;changed()}
-document.addEventListener('change',async e=>{if(e.target.id!=='avf')return;const f=e.target.files?.[0];if(!f)return;
+async function avFromFile(f){if(!f||!/^image\//.test(f.type))return;
  try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();
-  const mk=(sz,q)=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,sz,sz);return'p:'+c.toDataURL('image/jpeg',q)};
+  const mk=(sz,q)=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);x.fillStyle='#fff';x.fillRect(0,0,sz,sz);x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,sz,sz);return'p:'+c.toDataURL('image/jpeg',q)};
   const big=mk(112,.8),sm=mk(40,.6);URL.revokeObjectURL(u);setAv(okPhoto(big)?big:mk(80,.6),sm)}
- catch{msg='画像を読みこめませんでした';avOpen=false;render(true)}});
+ catch{msg='画像を読みこめませんでした';avOpen=false;render(true)}}
+document.addEventListener('change',e=>{if(e.target.id==='avf')avFromFile(e.target.files?.[0])});
+/* ホーム画面とアイコン選択中は、画像のドラッグ&ドロップと貼り付けでもアイコンを変えられる */
+const avDropOK=()=>mode==='menu'||avOpen,imgOf=l=>[...(l||[])].find(f=>/^image\//.test(f.type));
+let dragN=0;const dragOn=on=>document.body.classList.toggle('avdrag',on);
+document.addEventListener('dragenter',e=>{if(!avDropOK()||!e.dataTransfer?.types?.includes('Files'))return;e.preventDefault();dragN++;dragOn(true)});
+document.addEventListener('dragover',e=>{if(!avDropOK()||!e.dataTransfer?.types?.includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+document.addEventListener('dragleave',()=>{if(dragN>0&&--dragN===0)dragOn(false)});
+document.addEventListener('drop',e=>{dragN=0;dragOn(false);if(!avDropOK())return;const f=imgOf(e.dataTransfer?.files);if(!f)return;e.preventDefault();avFromFile(f)});
+document.addEventListener('paste',e=>{if(!avDropOK())return;const it=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;e.preventDefault();avFromFile(it.getAsFile())});
 document.addEventListener('input',e=>{if(e.target.id==='jc')jcv=e.target.value;if(e.target.id==='nm'){myName=e.target.value.trim().slice(0,10);try{localStorage.setItem('dfg-name',myName)}catch{}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jc')document.querySelector('[data-a=join]')?.click()});
 document.addEventListener('click',e=>{
