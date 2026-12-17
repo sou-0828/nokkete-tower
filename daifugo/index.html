@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--felt:light-dark(#11663f,#0b3f29);--felt2:light-dark(#0a4529,#062718);--ink:#f6f1e3;--mute:#f6f1e3b0;--card:#fffaf0;--cink:#1c1c1c;--red:#c8102e;--acc:#ff6b4a;--gold:#ffd23f;--panel:#00000038}
+:root{color-scheme:dark;--felt:#1c2c5c;--felt2:#0a1230;--ink:#f6f1e3;--mute:#f6f1e3b0;--card:#fffaf0;--cink:#1c1c1c;--red:#c8102e;--acc:#ff6b4a;--gold:#ffd23f;--panel:#ffffff14;--blue:#2f8cff;--rd:#d6334f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
@@ -39,7 +39,6 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .cd.red{color:var(--red)}
 .cd.jk{background:linear-gradient(150deg,#fffaf0 40%,#ffe58a);color:#6a2c91}
 .cd.jk i{font-size:.62em;line-height:1.05}
-.cd.sel{transform:translateY(-12px);outline:3px solid var(--acc);outline-offset:1px}
 .cd.dim{opacity:.45}
 /* table */
 .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:4px 0}
@@ -52,15 +51,8 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .pl .k{font-size:22px;font-weight:700;line-height:1.1}
 .pl.on{border-color:var(--gold);background:#ffd23f26}
 .pl.out{opacity:.55}
-.field{min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed #ffffff33;border-radius:22px;margin:8px 0;padding:14px;text-align:center}
-.field .cards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.field .cd{width:clamp(50px,13vw,70px)}
-.log{font-size:13px;color:var(--mute);line-height:1.45}
-.log div:last-child{color:var(--ink)}
-.me{background:var(--panel);border-radius:20px;padding:10px 8px 12px;margin-top:6px}
 .prompt{text-align:center;font-weight:700;min-height:26px}
 .prompt.my{color:var(--gold)}
-.hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:16px 4px 6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:6px}
 .ranks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-top:8px}
 .ranks button{min-width:44px;min-height:44px;border-radius:10px;border:2px solid #ffffff40;background:#00000030;font-weight:700}
@@ -81,9 +73,77 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .res div{display:flex;justify-content:space-between;gap:8px;background:#ffffff14;border-radius:10px;padding:8px 12px}
 .res div.mine{outline:2px solid var(--gold)}
 @media(prefers-reduced-motion:reduce){.cd{transition:none}}
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 33% 62%,#fffc,transparent),radial-gradient(1.4px 1.4px at 71% 27%,#fff,transparent),radial-gradient(1px 1px at 85% 74%,#fffb,transparent),radial-gradient(1px 1px at 54% 8%,#fffa,transparent),radial-gradient(1.2px 1.2px at 22% 88%,#fffb,transparent),radial-gradient(1px 1px at 92% 44%,#fff9,transparent),radial-gradient(1px 1px at 46% 41%,#fff8,transparent);background-size:240px 240px,310px 310px,280px 280px,350px 350px,200px 200px,260px 260px,330px 330px,190px 190px}
+#sky::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 70% 30%,#6b4fd033,transparent 70%),radial-gradient(ellipse 50% 35% at 20% 70%,#2f8cff22,transparent 70%)}
+.gwrap{max-width:720px;margin:0 auto;padding:0}
+.game{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.gtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 0}
+.gtop .sp{flex:1}
+.chip{min-height:36px;border:0;border-radius:10px;background:#0b1433d9;border:1px solid #ffffff2a;padding:0 12px;font-weight:700;font-size:14px}
+.bd{display:inline-block}
+.tbl{flex:1;position:relative;min-height:300px}
+.opp{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;width:104px;transition:filter .2s}
+.opp.sm{scale:.82}
+.fanb{position:relative;height:50px;width:100%;margin-bottom:-14px}
+.bk{position:absolute;bottom:0;left:50%;width:var(--bw,30px);height:calc(var(--bw,30px)*1.42);border-radius:4px;background:repeating-conic-gradient(#1f2a52 0 25%,#34416f 0 50%) 0 0/8px 8px;border:2px solid #f4f1ff;box-shadow:0 1px 3px #0008;transform-origin:50% 100%}
+.cnt{position:absolute;left:50%;bottom:18px;translate:-50% 0;z-index:3;background:#22263a;color:#fff;border-radius:99px;min-width:28px;padding:0 6px;font-weight:700;font-size:14px;line-height:24px;text-align:center;border:1px solid #fff4}
+.place{position:absolute;left:50%;bottom:8px;translate:-50% 0;font:400 22px/1 "Dela Gothic One";color:var(--gold);text-shadow:0 2px 0 #000a}
+.avb{position:relative;display:flex;flex-direction:column;align-items:center;z-index:2}
+.rib{background:#fff8ec;color:#3a2a1a;font-weight:700;font-size:12px;padding:1px 10px;border-radius:6px 6px 0 0;min-width:60px;text-align:center}
+.pic{width:64px;height:64px;border-radius:8px;overflow:hidden;border:3px solid #fff8ec;background:#fff8ec;box-shadow:0 3px 8px #0007}
+.pic svg{display:block;width:100%;height:100%}
+.np{margin-top:-8px;background:#fff8ec;color:#3a2a1a;font-weight:700;font-size:14px;padding:2px 12px;border-radius:6px;box-shadow:0 2px 0 #c9b89a;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.opp.on .pic,.meav.on .pic{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 0 22px var(--gold);animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 3px var(--gold),0 0 6px var(--gold)}}
+.opp.out{filter:grayscale(.6) brightness(.8)}
+.field{position:absolute;left:50%;top:62%;width:64%;height:42%;translate:-50% -50%}
+.grp,.flyg{display:flex}
+.grp{position:absolute;left:50%;top:50%}
+.grp .cd+.cd,.flyg .cd+.cd{margin-left:calc(var(--cw) * -.52)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:700;border:2px dashed #ffffff26;border-radius:18px}
+.fmsg{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:13px;color:var(--mute);padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine{flex:none;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.mine .prompt{font-size:15px;min-height:22px;padding:0 10px}
+.hand{position:relative;margin-top:4px}
+.hand .cd{position:absolute;top:14px;transform-origin:50% 120%;transition:transform .15s}
+.hand .cd.sel{outline:none;box-shadow:0 0 0 3px var(--acc),0 4px 10px #0008}
+.hand .cd.dim{filter:brightness(.8)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:0 12px;margin-top:-6px}
+.gb{min-height:54px;border:0;border-radius:12px;font:400 22px/1 "Dela Gothic One";color:#fff;box-shadow:0 5px 0 #0006}
+.gb.pass{background:var(--blue)}.gb.go{background:var(--rd)}
+.gb:disabled{opacity:.4;box-shadow:none}
+.gb:active:not(:disabled){translate:0 3px;box-shadow:0 2px 0 #0006}
+.meav{position:relative;display:flex;flex-direction:column;align-items:center}
+.meav .pic{width:60px;height:60px}
+.meav .cnt{bottom:auto;top:auto;left:auto;right:-30px;top:40px;translate:none}
+.cd{width:var(--cw,56px);height:calc(var(--cw,56px)*1.42);aspect-ratio:auto;padding:4px 0 0 4px;font-size:calc(var(--cw,56px)*.3);border-radius:calc(var(--cw,56px)*.1);background:linear-gradient(#fff,#f1eee6);box-shadow:0 2px 6px #0007}
+.cd i{display:flex;flex-direction:column;align-items:center;width:1.15em;line-height:1;letter-spacing:-.04em}
+.cd i small{font-size:.8em;margin-top:1px}
+.cd b{position:absolute;right:10%;bottom:8%;font-size:1.9em;padding:0}
+.cd.jk i{writing-mode:vertical-rl;font-size:.62em;width:auto;letter-spacing:.05em}
+.cd.jk b{color:#c9a227;font-size:2em}
+.fan .cd{--cw:84px}
+@media(max-width:560px){.fan .cd{--cw:66px}}
+.ov .box.wide{width:min(720px,100%)}
+.logl{display:grid;gap:4px;margin:8px 0 14px;font-size:14px;max-height:60vh;overflow:auto}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.bn{position:absolute;left:50%;top:44%;translate:-50% -50%;text-align:center;animation:bn 1.3s ease-out both;white-space:nowrap}
+.bn b{display:block;font:400 clamp(40px,13vw,76px)/1.05 "Dela Gothic One",sans-serif;color:var(--gold);-webkit-text-stroke:2px #1a1033;text-shadow:0 5px 0 #1a1033,0 0 34px #ffd23f99}
+.bn.red b{color:#ff5470;text-shadow:0 5px 0 #1a1033,0 0 34px #ff547099}
+.bn small{display:inline-block;margin-top:8px;background:#0b1433e6;border:1px solid #fff3;color:#fff;border-radius:99px;padding:3px 14px;font-weight:700;font-size:16px}
+@keyframes bn{0%{opacity:0;scale:.3}16%{opacity:1;scale:1.15}28%{scale:1}80%{opacity:1;translate:-50% -50%}100%{opacity:0;translate:-50% -75%}}
+.bub{position:absolute;translate:-50% -50%;background:#fff;color:#1a1033;font-weight:700;border-radius:14px;padding:4px 14px;animation:bub 1.2s ease-out both;box-shadow:0 3px 8px #0006}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;translate:-50% 0;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+@keyframes bub{0%{opacity:0;scale:.5}18%{opacity:1;scale:1.1}28%{scale:1}80%{opacity:1}100%{opacity:0}}
+.fly{position:absolute;--bw:34px;bottom:auto;left:0;top:0}
+.flyg{position:fixed;transform:translate(-50%,-50%)}
+.sweep{position:fixed}
+@media(prefers-reduced-motion:reduce){.bn,.bub{animation:fade 1.3s both}.opp.on .pic,.meav.on .pic{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div><div id="fx" aria-hidden="true"></div>
 <div id="app" class="wrap"><div class="hero"><div><h1>大富豪</h1><p>読み込み中…</p></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
@@ -152,17 +212,18 @@ function foulOf(p,R,rv,sp3){const has=r=>p.real.some(c=>rOf(c)===r);
 
 let G=null;
 const nm=i=>G.seats[i]?.name??'';
-const log=m=>{G.log.push(m);if(G.log.length>6)G.log.shift()};
+const log=m=>{G.log.push(m);if(G.log.length>30)G.log.shift()};
+const ev=o=>{o.id=++G.evN;G.ev.push(o);if(G.ev.length>12)G.ev.shift()};
 const sortH=h=>h.sort((a,b)=>rOf(a)-rOf(b)||a-b);
 const own=(i,cs)=>Array.isArray(cs)&&new Set(cs).size===cs.length&&cs.every(c=>G.seats[i].hand.includes(c));
 const removeC=(i,cs)=>{G.seats[i].hand=G.seats[i].hand.filter(c=>!cs.includes(c))};
 const move=(a,b,cs)=>{removeC(a,cs);G.seats[b].hand.push(...cs);sortH(G.seats[b].hand)};
 const nextA=i=>{const n=G.seats.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!G.seats[j].out)return j}return -1};
 const byTitle=k=>G.seats.findIndex(s=>s.title===k);
-function clearField(){G.field=null;G.back=false;G.lock=null;G.passed=[];G.lastBy=null}
+function clearField(quiet){if(G.field&&!quiet)ev({k:'clear'});G.field=null;G.back=false;G.lock=null;G.passed=[];G.lastBy=null;G.pile=[]}
 
 function newGame(players,R){
- G={seats:players.map(p=>({...p,hand:[],title:null,next:null,out:false,place:null})),round:0,R:{...R},ack:{},log:[]};
+ G={seats:players.map(p=>({...p,hand:[],title:null,next:null,out:false,place:null})),round:0,R:{...R},ack:{},log:[],ev:[],evN:Date.now()%100000*100,pile:[]};
  players.forEach((p,i)=>G.ack[i]=p.ack||0);
  startRound();
 }
@@ -171,33 +232,33 @@ function startRound(){
  G.seats.forEach(s=>{if(s.next!=null)s.title=s.next;s.next=null;s.hand=[];s.out=false;s.place=null});
  const d=shuffle([...Array(53).keys()]);let i=Math.random()*n|0;
  d.forEach(c=>{G.seats[i].hand.push(c);i=(i+1)%n});G.seats.forEach(s=>sortH(s.hand));
- Object.assign(G,{rev:false,back:false,lock:null,field:null,lastBy:null,passed:[],top:[],bottom:[],geko:false,pend:null,after:null,ex:null});
- log(`第${G.round}ラウンド開始`);
+ Object.assign(G,{rev:false,back:false,lock:null,field:null,lastBy:null,passed:[],top:[],bottom:[],geko:false,pend:null,after:null,ex:null,pile:[]});
+ log(`第${G.round}ラウンド開始`);ev({k:'deal'});
  if(G.round===1||byTitle(0)<0){G.phase='play';G.turn=G.seats.findIndex(s=>s.hand.includes(26));log(`♦3を持つ${nm(G.turn)}から`)}
  else{const pairs=[[byTitle(0),byTitle(n-1),2]];if(n>=4)pairs.push([byTitle(1),byTitle(n-2),1]);G.ex={pairs,picks:{}};G.phase='exch'}
 }
 function doExchange(){
  const n=G.seats.length;
  const gv=G.ex.pairs.map(([r,p,k])=>({r,p,up:[...G.seats[p].hand].sort((a,b)=>rOf(b)-rOf(a)).slice(0,k),down:G.ex.picks[r]}));
- gv.forEach(g=>{move(g.p,g.r,g.up);move(g.r,g.p,g.down);log(`${nm(g.p)}⇄${nm(g.r)} ${g.up.length}枚交換`)});
+ gv.forEach(g=>{move(g.p,g.r,g.up);move(g.r,g.p,g.down);log(`${nm(g.p)}⇄${nm(g.r)} ${g.up.length}枚交換`);ev({k:'give',i:g.p,to:g.r,n:g.up.length,q:1});ev({k:'give',i:g.r,to:g.p,n:g.up.length,q:1})});ev({k:'fx',t:'カード交換'});
  const dh=byTitle(n-1),df=byTitle(0);
- if(G.R.ten&&G.seats[dh].hand.every(c=>c!==JK&&rOf(c)<=7)){const t=G.seats[dh].hand;G.seats[dh].hand=G.seats[df].hand;G.seats[df].hand=t;log(`天変地異！${nm(dh)}と${nm(df)}の手札が入れ替わった`)}
+ if(G.R.ten&&G.seats[dh].hand.every(c=>c!==JK&&rOf(c)<=7)){const t=G.seats[dh].hand;G.seats[dh].hand=G.seats[df].hand;G.seats[df].hand=t;log(`天変地異！${nm(dh)}と${nm(df)}の手札が入れ替わった`);ev({k:'fx',t:'天変地異',s:`${nm(dh)}⇄${nm(df)}`})}
  G.ex=null;G.phase='play';G.turn=dh;log(`親は大貧民の${nm(dh)}`);
 }
 function finish(i,foul){
  const s=G.seats[i],n=G.seats.length;s.out=true;
- if(foul){s.place=n-G.bottom.length;G.bottom.push(i);log(`${s.name} 反則あがり → ${s.place}位`)}
- else{s.place=G.top.length+1;G.top.push(i);log(`${s.name} あがり！ ${s.place}位`);
+ if(foul){s.place=n-G.bottom.length;G.bottom.push(i);log(`${s.name} 反則あがり → ${s.place}位`);ev({k:'out',i,p:s.place,f:1})}
+ else{s.place=G.top.length+1;G.top.push(i);log(`${s.name} あがり！ ${s.place}位`);ev({k:'out',i,p:s.place});
   if(s.place===1&&G.round>1){
-   if(G.R.gek&&n>=3&&s.title===n-1){G.geko=true;log('下克上！');endRound();return true}
-   if(G.R.mya){const k=byTitle(0);if(k>=0&&k!==i&&!G.seats[k].out){const x=G.seats[k];x.out=true;x.place=n-G.bottom.length;G.bottom.push(k);log(`${x.name} 都落ち → ${x.place}位`)}}
+   if(G.R.gek&&n>=3&&s.title===n-1){G.geko=true;log('下克上！');ev({k:'fx',t:'下克上！'});endRound();return true}
+   if(G.R.mya){const k=byTitle(0);if(k>=0&&k!==i&&!G.seats[k].out){const x=G.seats[k];x.out=true;x.place=n-G.bottom.length;G.bottom.push(k);log(`${x.name} 都落ち → ${x.place}位`);ev({k:'fx',t:'都落ち',s:x.name})}}
   }}
  const act=G.seats.filter(x=>!x.out);
  if(act.length<=1){if(act[0]){act[0].out=true;act[0].place=G.top.length+1}endRound();return true}
  return false;
 }
 function endRound(){
- G.phase='end';G.pend=null;G.after=null;const n=G.seats.length;clearField();
+ G.phase='end';G.pend=null;G.after=null;const n=G.seats.length;clearField(true);
  G.seats.forEach(s=>s.next=G.geko?n-1-s.title:s.place-1);
 }
 function resolveAfter(){
@@ -205,7 +266,7 @@ function resolveAfter(){
  if(A.clear){const lead=G.seats[A.i].out?nextA(A.i):A.i;clearField();G.turn=lead;return}
  let nx=nextA(A.i);const sk=[];
  for(let k=0;k<A.sk;k++){if(nx===G.lastBy)break;sk.push(nm(nx));nx=nextA(nx)}
- if(sk.length)log(`スキップ：${sk.join('・')}`);
+ if(sk.length){log(`スキップ：${sk.join('・')}`);ev({k:'fx',t:'スキップ',s:sk.join('・')})}
  if(nx===G.lastBy){clearField();log(`場が流れた → ${nm(nx)}`)}
  G.turn=nx;
 }
@@ -229,13 +290,14 @@ function act(i,a){
   if(R.ya8&&cnt(5))fx.push('8切り');if(sun)fx.push('砂嵐');if(sp3)fx.push('スペ3返し');
   const q=[];if(R.w7&&cnt(4))q.push({k:7,n:cnt(4)});if(R.s10&&cnt(7))q.push({k:10,n:cnt(7)});if(R.q12&&cnt(9))q.push({k:12,n:cnt(9)});
   log(`${s.name}：${ctext(a.c)}${fx.length?' 【'+fx.join('・')+'】':''}`);
+  G.pile.push({c:a.c,by:i});if(G.pile.length>3)G.pile.shift();ev({k:'play',i,c:a.c});fx.forEach(t=>ev({k:'fx',t}));
   G.after={i,clear:!!((R.ya8&&cnt(5))||sun||sp3),sk:R.sk5?cnt(2):0};
   if(!s.hand.length){if(finish(i,foulOf(p,R,rv0,sp3)))return;resolveAfter();return}
   if(q.length){G.phase='pick';G.pend={i,q};return}
   resolveAfter();
  }else if(a.t==='pass'){
   if(G.phase!=='play'||G.turn!==i||!G.field)return;
-  G.passed.push(i);log(`${s.name}：パス`);
+  G.passed.push(i);log(`${s.name}：パス`);ev({k:'pass',i});
   const nx=nextA(i),lb=G.lastBy;
   const others=G.seats.map((_,k)=>k).filter(k=>!G.seats[k].out&&k!==lb);
   if(nx===lb||others.every(k=>G.passed.includes(k))){const lead=!G.seats[lb].out?lb:nextA(lb);clearField();G.turn=lead;log(`場が流れた → ${nm(lead)}`)}
@@ -245,11 +307,11 @@ function act(i,a){
   if(it.k===12){
    const rs=[...new Set(a.r||[])].filter(r=>Number.isInteger(r)&&r>=0&&r<=13);if(rs.length>it.n)return;
    G.seats.forEach(x=>{if(!x.out)x.hand=x.hand.filter(c=>!rs.includes(rOf(c)))});
-   log(rs.length?`${s.name}：12ボンバー【${rs.map(r=>r===13?'JK':RK[r]).join('・')}】`:`${s.name}：12ボンバー（指定なし）`);
+   ev({k:'bomb',i,r:rs});log(rs.length?`${s.name}：12ボンバー【${rs.map(r=>r===13?'JK':RK[r]).join('・')}】`:`${s.name}：12ボンバー（指定なし）`);
   }else{
    const need=Math.min(it.n,s.hand.length);if(!own(i,a.c)||a.c.length!==need)return;
-   if(it.k===7){const to=nextA(i);if(to>=0&&to!==i)move(i,to,a.c);log(`${s.name}：7渡し ${need}枚 → ${nm(to)}`)}
-   else{removeC(i,a.c);log(`${s.name}：10捨て ${need}枚`)}
+   if(it.k===7){const to=nextA(i);if(to>=0&&to!==i){move(i,to,a.c);ev({k:'give',i,to,n:need})}log(`${s.name}：7渡し ${need}枚 → ${nm(to)}`)}
+   else{removeC(i,a.c);ev({k:'disc',i,n:need});log(`${s.name}：10捨て ${need}枚`)}
   }
   G.pend.q.shift();
   if(!s.hand.length){const foul=!!((it.k===7&&R.n7)||(it.k===10&&R.n10));G.pend=null;G.phase='play';if(finish(i,foul))return}
@@ -291,7 +353,7 @@ function cpuActor(){if(!G)return -1;const s=G.seats;
  if(G.phase==='exch'){const p=G.ex.pairs.find(p=>s[p[0]].cpu&&!G.ex.picks[p[0]]);return p?p[0]:-1}
  return -1}
 let cpuW=-1;
-function kick(){const w=cpuActor();if(cpuT&&w===cpuW)return;clearTimeout(cpuT);cpuT=0;cpuW=w;if(w>=0)cpuT=setTimeout(()=>{cpuT=0;cpuW=-1;if(cpuActor()===w)cpuMove(w);changed()},700+Math.random()*500)}
+function kick(){const w=cpuActor();if(cpuT&&w===cpuW)return;clearTimeout(cpuT);cpuT=0;cpuW=w;if(w>=0)cpuT=setTimeout(()=>{cpuT=0;cpuW=-1;if(cpuActor()===w)cpuMove(w);changed()},950+Math.random()*600)}
 
 /* ---------- network ---------- */
 let NET='',room=null,roomSt='wait',troom=null,mode='menu',code='',lobbyPeers=[],peersT=[],myPeer=null,hostPeer=null,V=null,lastG=null,myHand=[],seq=0,pendSeq=0,hostGone=false,joinT=0;
@@ -309,7 +371,7 @@ function pubView(){return{ph:G.phase,rd:G.round,t:G.turn,rv:G.rev?1:0,bk:G.back?
  f:G.field?{t:G.field.t,n:G.field.n,r:G.field.r,lo:G.field.lo,hi:G.field.hi,cards:G.field.cards,suits:G.field.suits,real:G.field.real,by:G.field.by}:null,
  s:G.seats.map(x=>({n:x.name,c:x.hand.length,p:x.place,ti:x.title,nx:x.next,cpu:x.cpu?1:0,pid:x.pid||null})),
  pd:G.pend?{i:G.pend.i,k:G.pend.q[0].k,n:G.pend.q[0].n}:null,ex:G.ex?{pr:G.ex.pairs,dn:Object.keys(G.ex.picks).map(Number)}:null,
- lg:G.log.slice(-4),gk:G.geko?1:0,R:rBits(G.R),ack:G.ack}}
+ lg:G.log.slice(-8),gk:G.geko?1:0,R:rBits(G.R),ack:G.ack,ev:G.ev,pile:G.pile}}
 function lobbyView(){return{ph:'lobby',R:rBits(R),cpu:cpuN,pl:humans().map(p=>({n:String(p.presence.n).slice(0,10),h:p.presence.host?1:0,id:p.peer}))}}
 let pubN=0,lastPub='';
 async function publish(){
@@ -317,7 +379,7 @@ async function publish(){
  if(pk===lastPub)return;lastPub=pk;const my=++pubN;
  if(G){v.h={};for(let k=0;k<G.seats.length;k++){const s=G.seats[k];if(s.cpu||!s.key||s.pid===myPeer)continue;try{v.h[k]=await enc(s.key,s.hand)}catch{}}}
  if(my!==pubN)return;
- if(JSON.stringify(v).length>3800)v.lg=v.lg.slice(-1);
+ if(JSON.stringify(v).length>3800){v.lg=v.lg.slice(-1);v.ev=v.ev.slice(-4)}
  troom.presence({g:v}).catch(()=>{});
  room?.presence({tbl:code,hn:myName,np:G?G.seats.filter(s=>!s.cpu).length:humans().length,st:G?'play':'lobby'}).catch(()=>{});
 }
@@ -399,8 +461,10 @@ function leave(){troom?.leave().catch(()=>{});troom=null;if(mode==='host')room?.
 /* ---------- view ---------- */
 const app=document.getElementById('app');
 function cardH(c,cls='',tag='span',attr=''){
- if(c===JK)return`<${tag} class="cd jk ${cls}" ${attr}><i>J<br>O<br>K<br>E<br>R</i><b>★</b></${tag}>`;
- const s=sOf(c);return`<${tag} class="cd ${s===1||s===2?'red':''} ${cls}" ${attr} aria-label="${SU[s]}${RK[rOf(c)]}"><i>${RK[rOf(c)]}</i><b>${SU[s]}</b></${tag}>`}
+ if(c===JK)return`<${tag} class="cd jk ${cls}" ${attr} aria-label="ジョーカー"><i>JOKER</i><b>★</b></${tag}>`;
+ const s=sOf(c),r=RK[rOf(c)];return`<${tag} class="cd ${s===1||s===2?'red':''} ${cls}" ${attr} aria-label="${SU[s]}${r}"><i>${r}<small>${SU[s]}</small></i><b>${SU[s]}</b></${tag}>`}
+const PAL=[['#2ec4b6','#2b2118','#e76f51'],['#ff8fab','#5a3825','#6a4c93'],['#ffd166','#1b1b1b','#118ab2'],['#8ecae6','#7f5539','#d62828'],['#b5e48c','#2b2d42','#f77f00'],['#cdb4db','#590d22','#06a77d'],['#f4a261','#14213d','#4361ee'],['#90be6d','#6f1d1b','#ef476f']];
+function avSvg(i){const[bg,hr,sh]=PAL[(i+8)%8],lg=i%2;return`<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="${bg}"/>${lg?`<path d="M15 26Q14 50 22 52L38 52Q46 50 45 26Z" fill="${hr}"/>`:''}<path d="M6 62Q30 33 54 62Z" fill="${sh}"/><rect x="26.5" y="35" width="7" height="8" fill="#eec09c"/><circle cx="30" cy="27" r="12" fill="#f8d9bd"/><path d="M17.5 27Q16 10.5 30 11.5Q44 10.5 42.5 27Q40 17 30 18Q21 17 17.5 27Z" fill="${hr}"/><circle cx="25.5" cy="28.5" r="1.6" fill="#2a2a2a"/><circle cx="34.5" cy="28.5" r="1.6" fill="#2a2a2a"/><path d="M26.5 33Q30 36 33.5 33" stroke="#2a2a2a" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="22" cy="32" r="2" fill="#ff8a8a" opacity=".45"/><circle cx="38" cy="32" r="2" fill="#ff8a8a" opacity=".45"/></svg>`}
 function curView(){
  if(mode==='guest')return V;
  if(mode==='host')return G?pubView():lobbyView();
@@ -409,9 +473,16 @@ function curView(){
 function seatOf(v){if(!v||!v.s)return -1;if(mode==='solo')return 0;return v.s.findIndex(x=>x.pid===myPeer)}
 function handOf(me){if(mode==='guest')return myHand;return G&&me>=0?G.seats[me].hand:[]}
 
-function render(){
+let rKey='';
+function render(force){
+ const v=mode==='menu'?null:curView(),me=seatOf(v);
+ const key=JSON.stringify([mode,v,[...sel],[...rsel],msg,ovr,handOf(me),!!hostPeer,hostGone,roomSt,mode==='menu'?lobbyPeers.map(p=>p.presence):0,innerWidth]);
+ if(!force&&key===rKey)return;rKey=key;
+ const of=document.getElementById('field');oldField=of?{html:of.innerHTML,r:of.getBoundingClientRect(),cw:getComputedStyle(of).getPropertyValue('--cw')}:null;
  const ae=document.activeElement,fid=ae&&ae.id,pos=ae&&ae.selectionStart;
+ const ing=!!(v&&v.s&&v.ph!=='lobby');app.className=ing?'gwrap':'wrap';
  app.innerHTML=mode==='menu'?menuH():tableH();
+ if(ing)playEvents(v);else lastEv=null;
  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
 }
 function fanH(){const cs=[11,JK+0,40,5+26,25];return`<div class="fan" aria-hidden="true">${cs.map((c,k)=>cardH(c,'',`span`,`style="transform:translateX(-50%) rotate(${(k-2)*14}deg)"`)).join('')}</div>`}
@@ -450,40 +521,93 @@ function lobbyH(v){
  </div>
  <div class="panel"><b>ルール</b>${host?'<span class="note">（タップで切り替え）</span>':''}${rulesH(Rv,host)}</div>`}
 
+let ovr='';
+function fanB(c){const k=Math.min(c,12),st=k>1?Math.min(10,80/k):0;return Array.from({length:k},(_,j)=>`<span class="bk" style="transform:translateX(-50%) rotate(${((j-(k-1)/2)*st).toFixed(1)}deg)"></span>`).join('')}
+function oppH(v,k,x,y,actor,m){const s=v.s[k],n=v.s.length;
+ return`<div class="opp${k===actor?' on':''}${s.p?' out':''}${m>=5?' sm':''}" data-seat="${k}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">
+ <div class="fanb">${s.p?`<span class="place">${s.p}位</span>`:fanB(s.c)+`<span class="cnt">${s.c}</span>`}</div>
+ <div class="avb"><span class="rib">${s.ti!=null?tName(s.ti,n):s.cpu?'CPU':'プレイヤー'}</span><div class="pic">${avSvg(k)}</div><span class="np">${esc(s.n)}</span></div></div>`}
 function gameH(v){
  const n=v.s.length,me=seatOf(v),hand=handOf(me),S={field:v.f,rev:!!v.rv,back:!!v.bk,lock:v.lk,R:rFrom(v.R)};
  const key=[v.ph,v.t,v.pd?.k,v.pd?.i,hand.join()].join('|');if(key!==selKey){selKey=key;sel.clear();rsel.clear()}
  [...sel].forEach(c=>!hand.includes(c)&&sel.delete(c));
  const actor=v.ph==='play'?v.t:v.ph==='pick'?v.pd.i:-1;
- const order=[...Array(n).keys()].map(k=>me<0?k:(me+1+k)%n).filter(k=>k!==me);
- const st=x=>x.p?`${x.p}位あがり`:'';
- const plH=k=>{const x=v.s[k];return`<div class="pl ${k===actor?'on':''} ${x.p?'out':''}"><b>${esc(x.n)}</b>${x.ti!=null?tName(x.ti,n):x.cpu?'CPU':'&nbsp;'}<div class="k">${x.p?st(x):x.c+'<small style="font-size:12px">枚</small>'}</div></div>`};
+ const others=[...Array(n).keys()].map(k=>me<0?k:(me+1+k)%n).filter(k=>k!==me),m=others.length;
+ const opps=others.map((k,j)=>{const a=Math.PI-Math.PI*(j+1)/(m+1);return oppH(v,k,50+41*Math.cos(a),(m>=4?54:50)-(m>=4?42:38)*Math.sin(a),actor,m)}).join('');
  const busy=mode==='guest'&&(v.ack?.[me]||0)<pendSeq;
- let pr='',acts='',extra='',mine=false;const ms=v.s[me];
+ let pr='',left=`<button class="gb pass" data-a="pass" disabled>パス</button>`,right=`<button class="gb go" data-a="play" disabled>出す</button>`,extra='',mine=false;const ms=v.s[me];
  if(v.ph==='exch'){const p=v.ex.pr.find(p=>p[0]===me),q=v.ex.pr.find(p=>p[1]===me);
-  if(p&&!v.ex.dn.includes(me)){mine=true;pr=`${esc(v.s[p[1]].n)}に渡すカードを${p[2]}枚選んでください`;acts=`<button class="btn" data-a="exch" ${sel.size!==p[2]||busy?'disabled':''}>渡す</button>`}
-  else if(q)pr=`一番強いカード${q[2]}枚が${esc(v.s[q[0]].n)}に渡ります。交換を待っています…`;
+  if(p&&!v.ex.dn.includes(me)){mine=true;pr=`${esc(v.s[p[1]].n)}に渡すカードを${p[2]}枚選んでね`;right=`<button class="gb go" data-a="exch" ${sel.size!==p[2]||busy?'disabled':''}>渡す</button>`;left=`<button class="gb pass" data-a="clr" ${sel.size?'':'disabled'}>選びなおす</button>`}
+  else if(q)pr=`いちばん強いカード${q[2]}枚が${esc(v.s[q[0]].n)}に渡ります…`;
   else pr='カード交換中…';
  }else if(v.ph==='pick'&&v.pd.i===me){mine=true;const need=Math.min(v.pd.n,hand.length);
-  if(v.pd.k===12){pr=`12ボンバー：全員に捨てさせる数字を0〜${v.pd.n}個選んでください`;extra=`<div class="ranks">${[...RK,'JK'].map((r,k)=>`<button class="${rsel.has(k)?'on':''}" data-a="rk" data-r="${k}">${r}</button>`).join('')}</div>`;acts=`<button class="btn" data-a="bomb" ${rsel.size>v.pd.n||busy?'disabled':''}>${rsel.size?'決定':'指定しない'}</button>`}
-  else{pr=v.pd.k===7?`7渡し：次の人に渡すカードを${need}枚選んでください`:`10捨て：捨てるカードを${need}枚選んでください`;acts=`<button class="btn" data-a="pick" ${sel.size!==need||busy?'disabled':''}>${v.pd.k===7?'渡す':'捨てる'}</button>`}
+  if(v.pd.k===12){pr=`12ボンバー（Q×${v.pd.n}）：全員に捨てさせる数字を${v.pd.n}つまで選べます`;extra=`<div class="ranks">${[...RK,'JK'].map((r,k)=>`<button class="${rsel.has(k)?'on':''}" data-a="rk" data-r="${k}">${r}</button>`).join('')}</div>`;right=`<button class="gb go" data-a="bomb" ${rsel.size>v.pd.n||busy?'disabled':''}>${rsel.size?'決定':'指定しない'}</button>`;left=`<button class="gb pass" data-a="rclr" ${rsel.size?'':'disabled'}>選びなおす</button>`}
+  else{pr=v.pd.k===7?`7渡し：次の人に渡すカードを${need}枚選んでね`:`10捨て：捨てるカードを${need}枚選んでね`;right=`<button class="gb go" data-a="pick" ${sel.size!==need||busy?'disabled':''}>${v.pd.k===7?'渡す':'捨てる'}</button>`;left=`<button class="gb pass" data-a="clr" ${sel.size?'':'disabled'}>選びなおす</button>`}
  }else if(v.ph==='play'&&v.t===me){mine=true;const ok=sel.size&&legal([...sel],S);
-  pr=v.f?'あなたの番です':'あなたの番です（親）';
-  acts=`<button class="btn" data-a="play" ${!ok||busy?'disabled':''}>出す</button><button class="btn ghost" data-a="pass" ${!v.f||busy?'disabled':''}>パス</button>`;
- }else if(v.ph==='pick')pr=`${esc(v.s[v.pd.i].n)}が${v.pd.k===12?'12ボンバーの数字':v.pd.k===7?'7渡しのカード':'10捨てのカード'}を選んでいます…`;
- else if(v.ph==='play')pr=`${esc(v.s[v.t]?.n)}の番です`;
- if(ms?.p&&v.ph!=='end')pr=`あなたは${ms.p}位であがりました。観戦中…`;
+  pr=v.f?'あなたの番':'あなたの番（好きなカードから）';
+  left=`<button class="gb pass" data-a="pass" ${!v.f||busy?'disabled':''}>パス</button>`;right=`<button class="gb go" data-a="play" ${!ok||busy?'disabled':''}>出す</button>`;
+ }else if(v.ph==='pick')pr=`${esc(v.s[v.pd.i].n)}が${v.pd.k===12?'12ボンバーの数字':v.pd.k===7?'渡すカード':'捨てるカード'}を選んでいます…`;
+ else if(v.ph==='play')pr=`${esc(v.s[v.t]?.n)}の番`;
+ if(ms?.p&&v.ph!=='end')pr=`${ms.p}位であがり！ 観戦中…`;
  if(me<0)pr='観戦中 — '+pr;
- const badges=[v.rv&&'<span class="bd">革命中</span>',v.bk&&'<span class="bd">11バック</span>',v.lk&&`<span class="bd g">しばり ${v.lk.map(s=>SU[s]).join('')}</span>`].filter(Boolean).join(' ');
- const fl=v.f?`<div class="cards">${v.f.cards.map(c=>cardH(c)).join('')}</div><div class="note">${esc(v.s[v.f.by].n)}が出した</div>`:`<div class="note">場は空です</div>`;
- return`<div class="top"><h2>大富豪</h2><div class="row">${mode!=='solo'?`<span class="note">${esc(code.toUpperCase())}</span>`:''}<span class="note">第${v.rd}ラウンド</span>${badges}<button class="btn ghost" data-a="leave" style="min-height:36px;padding:0 12px">退出</button></div></div>
- <div class="pls">${order.map(plH).join('')}</div>
- <div class="field">${fl}<div class="log">${(v.lg||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div></div>
- ${me>=0?`<div class="me"><div class="prompt ${mine?'my':''}">${pr}${busy?' <span class="note">送信中…</span>':''}</div>${extra}
- <div class="hand">${hand.map(c=>cardH(c,(sel.has(c)?'sel':'')+(mine&&!(v.ph==='pick'&&v.pd.k===12)?'':' dim'),'button',`data-a="card" data-c="${c}" aria-pressed="${sel.has(c)}"`)).join('')||'<span class="note">手札なし</span>'}</div>
- <div class="acts">${acts}${sel.size?'<button class="btn ghost" data-a="clr">選択解除</button>':''}</div>
- <p class="note" style="text-align:center;margin:6px 0 0">${esc(ms?.n||'')} ${ms?.ti!=null?'・'+tName(ms.ti,n):''}</p></div>`:`<div class="me"><div class="prompt">${pr}</div></div>`}
+ if(busy)pr+='（送信中…）';
+ const badges=[v.rv&&'<span class="bd">革命中</span>',v.bk&&'<span class="bd">11バック</span>',v.lk&&`<span class="bd g">しばり ${v.lk.map(s=>SU[s]).join('')}</span>`].filter(Boolean).join('');
+ const pile=(v.pile||[]).slice(-3);
+ const fl=pile.length?pile.map((p,j)=>{const d=pile.length-1-j;return`<div class="grp${d?'':' top'}" style="translate:calc(-50% - ${d*18}px) calc(-50% - ${d*30}px);rotate:${((p.c[0]*7+j*5)%13-6)}deg;z-index:${j};${d?'filter:brightness(.72)':''}">${p.c.map(c=>cardH(c)).join('')}</div>`}).join(''):`<div class="empty">${v.ph==='play'?'場は空です':''}</div>`;
+ const W=Math.min(innerWidth,720)-44,cw=W<430?56:68,k=hand.length,step=k>1?Math.min(cw*.62,(W-cw)/(k-1)):0,deg=Math.min(3.2,46/Math.max(k,1)),hh=Math.round(cw*1.42+44);
+ const dimAll=!(mine&&!(v.ph==='pick'&&v.pd.k===12));
+ const hcards=hand.map((c,i)=>{const o=i-(k-1)/2,y=(k>1?o*o*(20/((k/2)**2)):0)-(sel.has(c)?22:0);return cardH(c,(sel.has(c)?'sel':'')+(dimAll?' dim':''),'button',`data-a="card" data-c="${c}" aria-pressed="${sel.has(c)}" style="left:calc(50% + ${(o*step).toFixed(1)}px);transform:translateX(-50%) translateY(${y.toFixed(1)}px) rotate(${(o*deg).toFixed(2)}deg);z-index:${i}"`)}).join('');
+ const last=(v.lg||[]).slice(-1)[0]||'';
+ return`<div class="game">
+ <div class="gtop"><button class="chip" data-a="ovr" data-o="rules">ルール確認</button><button class="chip" data-a="ovr" data-o="log">ログ</button>${badges}<span class="sp"></span><span class="note">${mode!=='solo'?esc(code.toUpperCase())+'・':''}第${v.rd}回</span><button class="chip" data-a="leave">退出</button></div>
+ <div class="tbl" id="tbl">${opps}<div class="field" id="field" style="--cw:${W<430?52:64}px">${fl}</div><div class="fmsg">${esc(last)}</div></div>
+ <div class="mine">
+  <div class="prompt${mine?' my':''}">${pr}</div>${extra}
+  ${me>=0?`<div class="hand" id="hand" style="--cw:${cw}px;height:${hh}px">${hcards||'<span class="note">手札なし</span>'}</div>
+  <div class="ctl">${left}<div class="meav${me===actor?' on':''}" data-seat="${me}"><span class="rib">${ms?.ti!=null?tName(ms.ti,n):'あなた'}</span><div class="pic">${avSvg(me)}</div><span class="cnt">${k}</span></div>${right}</div>`:''}
+ </div></div>
+ ${ovr==='rules'?`<div class="ov" data-a="ovr" data-o=""><div class="box wide"><h2>ルール</h2>${rulesH(S.R,false)}<button class="btn" data-a="ovr" data-o="">とじる</button></div></div>`:''}
+ ${ovr==='log'?`<div class="ov" data-a="ovr" data-o=""><div class="box"><h2>ログ</h2><div class="logl">${(v.lg||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div><button class="btn" data-a="ovr" data-o="">とじる</button></div></div>`:''}
  ${v.ph==='end'?endH(v,me):''}`}
+
+/* ---------- animation ---------- */
+const fx=document.getElementById('fx'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+let lastEv=null,bt=0,oldField=null;
+const ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+function seatPt(i){const me=seatOf(curView()),el=i===me?document.querySelector('.meav .pic'):document.querySelector(`.opp[data-seat="${i}"] .pic`);return el?ctr(el):{x:innerWidth/2,y:-40}}
+const sName=i=>curView()?.s?.[i]?.n||'';
+function banner(t,sub,cls=''){const now=performance.now(),st=Math.max(now,bt);bt=st+820;setTimeout(()=>{const d=document.createElement('div');d.className='bn '+cls;d.innerHTML=`<b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}`;fx.append(d);setTimeout(()=>d.remove(),1400)},st-now)}
+function bubble(i,t){const p=seatPt(i),d=document.createElement('div');d.className='bub';d.textContent=t;d.style.left=p.x+'px';d.style.top=(p.y-46)+'px';fx.append(d);setTimeout(()=>d.remove(),1200)}
+function flyBacks(from,to,n,fade){if(RM.matches)return;const a=seatPt(from),b=to==null?{x:innerWidth/2,y:innerHeight+80}:seatPt(to);
+ for(let k=0;k<Math.min(n,6);k++){const d=document.createElement('div');d.className='bk fly';d.style.left=a.x+'px';d.style.top=a.y+'px';fx.append(d);
+  d.animate([{transform:'translate(-50%,-50%) scale(.9)',opacity:1},{transform:`translate(calc(-50% + ${b.x-a.x}px),calc(-50% + ${b.y-a.y}px)) rotate(${180+k*40}deg) scale(.8)`,opacity:fade?0:1}],{duration:650,delay:k*90,easing:'ease-in-out',fill:'both'}).onfinish=()=>d.remove()}}
+function flyCards(c,i){const f=document.getElementById('field');if(!f)return null;const b=ctr(f),a=seatPt(i),d=document.createElement('div');
+ d.className='flyg';d.style.setProperty('--cw',getComputedStyle(f).getPropertyValue('--cw'));d.innerHTML=c.map(x=>cardH(x)).join('');d.style.left=b.x+'px';d.style.top=b.y+'px';fx.append(d);
+ if(!RM.matches)d.animate([{transform:`translate(calc(-50% + ${a.x-b.x}px),calc(-50% + ${a.y-b.y}px)) scale(.4) rotate(-30deg)`,opacity:.6},{transform:'translate(-50%,-50%)',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.8,.25,1)',fill:'both'});return d}
+function sweep(el){if(RM.matches){el.remove();return}el.animate([{opacity:1,transform:getComputedStyle(el).transform},{opacity:0,transform:'translate(30vw,-10px) rotate(25deg) scale(.8)'}],{duration:520,easing:'ease-in',fill:'both'}).onfinish=()=>el.remove()}
+function sweepOld(){if(!oldField||!oldField.html.includes('grp'))return;const r=oldField.r,d=document.createElement('div');d.className='sweep';d.innerHTML=oldField.html;
+ Object.assign(d.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});d.style.setProperty('--cw',oldField.cw);fx.append(d);sweep(d)}
+function shake(){const t=document.getElementById('tbl');if(t&&!RM.matches)t.animate([{transform:'none'},{transform:'translate(-6px,3px)'},{transform:'translate(6px,-3px)'},{transform:'translate(-4px,-2px)'},{transform:'none'}],{duration:380})}
+function playEvents(v){
+ const evs=v.ev||[],mx=evs.length?evs[evs.length-1].id:0;
+ if(lastEv===null||mx<lastEv){lastEv=mx;return}
+ const nw=evs.filter(e=>e.id>lastEv);lastEv=mx;if(!nw.length)return;
+ let t=0,played=false;const clones=[],at=(ms,f)=>ms?setTimeout(f,ms):f(),nmx=i=>sName(i);
+ for(const e of nw){
+  if(e.k==='play'){played=true;at(t,()=>{const c=flyCards(e.c,e.i);if(c)clones.push(c)});t+=430}
+  else if(e.k==='fx'){const tt=e.t;at(t,()=>{banner(tt,e.s,/革命/.test(tt)?'red':'');if(/革命|天変地異|下克上/.test(tt))shake()});t+=380}
+  else if(e.k==='pass'){at(t,()=>bubble(e.i,'パス'));t+=200}
+  else if(e.k==='clear'){at(t+250,()=>{if(clones.length)clones.splice(0).forEach(sweep);else sweepOld()});t+=600}
+  else if(e.k==='give'){at(t,()=>{if(!e.q)banner('7渡し',`${e.n}枚 → ${nmx(e.to)}`);flyBacks(e.i,e.to,e.n)});t+=e.q?150:650}
+  else if(e.k==='disc'){at(t,()=>{banner('10捨て',`${e.n}枚すてた`);flyBacks(e.i,null,e.n,true)});t+=600}
+  else if(e.k==='bomb'){at(t,()=>{banner('12ボンバー',e.r.length?e.r.map(r=>r===13?'JK':RK[r]).join('・')+' を全員すてる':'指定なし','red');shake()});t+=700}
+  else if(e.k==='out'){at(t,()=>banner(e.f?'反則あがり':'あがり！',`${nmx(e.i)}　${e.p}位`,e.f?'red':''));t+=500}
+  else if(e.k==='deal'&&!RM.matches){at(t,()=>document.querySelectorAll('#hand .cd').forEach((el,k)=>el.animate([{opacity:0,translate:'0 140px'},{opacity:1,translate:'0 0'}],{duration:380,delay:k*35,easing:'ease-out',fill:'backwards'})))}
+ }
+ const top=document.querySelector('#field .grp.top');
+ if(played&&top&&!RM.matches)top.animate([{opacity:0},{opacity:0,offset:.98},{opacity:1}],{duration:t+40});
+ at(t+60,()=>clones.splice(0).forEach(c=>c.remove()));
+}
 function endH(v,me){
  const n=v.s.length,rows=v.s.map((x,k)=>({...x,k})).sort((a,b)=>a.nx-b.nx);
  return`<div class="ov"><div class="box"><h2>${v.gk?'下克上！':'ラウンド終了'}</h2>
@@ -504,6 +628,8 @@ document.addEventListener('click',e=>{
  const needName=()=>{if(!myName){msg='先にニックネームを入れてください';render();document.getElementById('nm')?.focus();return true}};
  if(a==='card'){const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);return render()}
  if(a==='clr'){sel.clear();return render()}
+ if(a==='rclr'){rsel.clear();return render()}
+ if(a==='ovr'){if(e.target!==b&&b.classList.contains('ov'))return;ovr=b.dataset.o||'';return render()}
  if(a==='rk'){const r=+b.dataset.r,mx=curView()?.pd?.n||1;if(rsel.has(r))rsel.delete(r);else{if(rsel.size>=mx)rsel.delete([...rsel][0]);rsel.add(r)}return render()}
  if(a==='play')return doAct({t:'play',c:[...sel]});
  if(a==='pass')return doAct({t:'pass'});
@@ -530,6 +656,7 @@ document.addEventListener('click',e=>{
  if(a==='lobby'){G=null;return changed()}
 });
 
+addEventListener('resize',()=>render());
 render();
 (async()=>{
  const fromHash=()=>{const h=location.hash.slice(1).toLowerCase();if(mode==='menu'&&/^[a-z0-9]{4}$/.test(h)){jcv=h;msg='招待されたテーブル '+h.toUpperCase()+'：名前を入れて「参加」を押してね';render()}};
